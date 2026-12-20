@@ -331,35 +331,112 @@
     return g;
   }
 
+  function msh(parent, geo, mat, x, y, z, rx, ry, rz) {
+    var m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+    parent.add(m);
+    return m;
+  }
+
+  // Kakek bergaya 3D Low-Poly Stylized (bulat/silinder bersendi, serasi dengan avatar mabar)
   function buildKakek() {
-    var k = { root: new THREE.Group() }, skin = 0xd2a98a, hair = 0xe8e8e0, pant = 0x4a4a44;
-    k.hips = grp(k.root, 0, 0.92, 0);
-    part(k.hips, 0.32, 0.16, 0.2, 0, 0, 0, pant);
-    k.torso = grp(k.hips, 0, 0.08, 0); k.torso.rotation.x = 0.18;
-    part(k.torso, 0.38, 0.5, 0.22, 0, 0.25, 0, 0xcfc6a8);
-    part(k.torso, 0.4, 0.36, 0.24, 0, 0.3, 0, 0x6a5a45);
-    k.head = grp(k.torso, 0, 0.54, 0);
-    part(k.head, 0.07, 0.09, 0.07, 0, 0.03, 0, skin);
-    part(k.head, 0.21, 0.25, 0.22, 0, 0.2, 0, skin);
-    part(k.head, 0.06, 0.025, 0.02, -0.05, 0.25, 0.115, hair); part(k.head, 0.06, 0.025, 0.02, 0.05, 0.25, 0.115, hair);
-    part(k.head, 0.035, 0.025, 0.015, -0.05, 0.22, 0.115, 0x1a1512); part(k.head, 0.035, 0.025, 0.015, 0.05, 0.22, 0.115, 0x1a1512);
-    part(k.head, 0.04, 0.07, 0.04, 0, 0.18, 0.13, 0xc89a7c);
-    part(k.head, 0.2, 0.1, 0.06, 0, 0.1, 0.12, hair);
-    part(k.head, 0.23, 0.08, 0.23, 0, 0.33, -0.01, hair);
-    k.sA = grp(k.torso, 0.26, 0.46, 0); k.sB = grp(k.torso, -0.26, 0.46, 0);
+    var k = { root: new THREE.Group() };
+    var skinMat = new THREE.MeshLambertMaterial({ color: 0xd2a98a });
+    var noseMat = new THREE.MeshLambertMaterial({ color: 0xc29273 });
+    var hairMat = new THREE.MeshLambertMaterial({ color: 0xe6e6dc });
+    var shirtMat = new THREE.MeshLambertMaterial({ color: 0xcfc6a8 });
+    var vestMat = new THREE.MeshLambertMaterial({ color: 0x6a5742 });
+    var pantMat = new THREE.MeshLambertMaterial({ color: 0x464840 });
+    var beltMat = new THREE.MeshLambertMaterial({ color: 0x3b2a1c });
+    var brassMat = new THREE.MeshLambertMaterial({ color: 0xc9a84c });
+    var bootMat = new THREE.MeshLambertMaterial({ color: 0x2b231d });
+    var soleMat = new THREE.MeshLambertMaterial({ color: 0x171412 });
+    var eyeWMat = new THREE.MeshLambertMaterial({ color: 0xf4f4f0 });
+    var eyeDMat = new THREE.MeshLambertMaterial({ color: 0x181512 });
+    var caneMat = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
+
+    // Pinggul (silinder halus)
+    k.hips = grp(k.root, 0, 0.9, 0);
+    msh(k.hips, new THREE.CylinderGeometry(0.22, 0.2, 0.18, 14), pantMat, 0, 0, 0);
+
+    // Tubuh atas / punggung agak membungkuk khas Kakek
+    k.torso = grp(k.hips, 0, 0.08, 0);
+    k.torso.rotation.x = 0.14;
+    // Ikat pinggang & gesper kuningan
+    msh(k.torso, new THREE.CylinderGeometry(0.235, 0.235, 0.06, 14), beltMat, 0, 0.01, 0);
+    msh(k.torso, new THREE.BoxGeometry(0.085, 0.065, 0.035), brassMat, 0, 0.01, 0.23);
+    // Kemeja & rompi bulat
+    msh(k.torso, new THREE.CylinderGeometry(0.25, 0.215, 0.52, 16), shirtMat, 0, 0.26, 0);
+    msh(k.torso, new THREE.CylinderGeometry(0.262, 0.228, 0.38, 16), vestMat, 0, 0.28, 0);
+    // Kancing rompi
+    msh(k.torso, new THREE.SphereGeometry(0.017, 8, 8), brassMat, 0, 0.38, 0.25);
+    msh(k.torso, new THREE.SphereGeometry(0.017, 8, 8), brassMat, 0, 0.24, 0.242);
+    // Kerah baju (cincin torus) & leher silinder
+    msh(k.torso, new THREE.TorusGeometry(0.12, 0.03, 8, 16), shirtMat, 0, 0.52, 0, Math.PI / 2, 0, 0);
+    msh(k.torso, new THREE.CylinderGeometry(0.085, 0.105, 0.12, 12), skinMat, 0, 0.56, 0);
+
+    // Kepala bulat + telinga + wajah + kumis & janggut putih
+    k.head = grp(k.torso, 0, 0.62, 0);
+    msh(k.head, new THREE.SphereGeometry(0.175, 18, 16), skinMat, 0, 0.15, 0);
+    // Telinga
+    msh(k.head, new THREE.SphereGeometry(0.04, 8, 8), skinMat, -0.172, 0.14, 0.01);
+    msh(k.head, new THREE.SphereGeometry(0.04, 8, 8), skinMat, 0.172, 0.14, 0.01);
+    // Mata bulat (putih + pupil)
+    msh(k.head, new THREE.SphereGeometry(0.027, 10, 10), eyeWMat, -0.058, 0.175, 0.15);
+    msh(k.head, new THREE.SphereGeometry(0.027, 10, 10), eyeWMat, 0.058, 0.175, 0.15);
+    msh(k.head, new THREE.SphereGeometry(0.015, 8, 8), eyeDMat, -0.058, 0.175, 0.172);
+    msh(k.head, new THREE.SphereGeometry(0.015, 8, 8), eyeDMat, 0.058, 0.175, 0.172);
+    // Alis putih tebal
+    msh(k.head, new THREE.BoxGeometry(0.068, 0.022, 0.024), hairMat, -0.06, 0.218, 0.158, 0, 0, -0.1);
+    msh(k.head, new THREE.BoxGeometry(0.068, 0.022, 0.024), hairMat, 0.06, 0.218, 0.158, 0, 0, 0.1);
+    // Hidung bulat
+    msh(k.head, new THREE.SphereGeometry(0.03, 10, 8), noseMat, 0, 0.135, 0.175);
+    // Kumis & janggut putih lembut
+    msh(k.head, new THREE.SphereGeometry(0.075, 10, 8), hairMat, 0, 0.095, 0.15);
+    msh(k.head, new THREE.SphereGeometry(0.11, 12, 10), hairMat, 0, 0.03, 0.105);
+    msh(k.head, new THREE.SphereGeometry(0.065, 10, 8), hairMat, -0.075, 0.065, 0.12);
+    msh(k.head, new THREE.SphereGeometry(0.065, 10, 8), hairMat, 0.075, 0.065, 0.12);
+    // Rambut putih melingkar di atas kepala
+    msh(k.head, new THREE.SphereGeometry(0.184, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat, 0, 0.175, -0.015);
+    msh(k.head, new THREE.SphereGeometry(0.095, 10, 8), hairMat, -0.12, 0.17, -0.08);
+    msh(k.head, new THREE.SphereGeometry(0.095, 10, 8), hairMat, 0.12, 0.17, -0.08);
+
+    // Lengan kiri & kanan bersendi bulat (bahu -> lengan atas -> siku -> lengan bawah -> tangan)
+    k.sA = grp(k.torso, 0.295, 0.45, 0);
+    k.sB = grp(k.torso, -0.295, 0.45, 0);
     [k.sA, k.sB].forEach(function (s, i) {
-      part(s, 0.1, 0.32, 0.1, 0, -0.16, 0, 0xcfc6a8);
-      var el = grp(s, 0, -0.32, 0); part(el, 0.085, 0.3, 0.085, 0, -0.15, 0, skin);
-      var hd = grp(el, 0, -0.3, 0); part(hd, 0.09, 0.1, 0.09, 0, -0.05, 0, skin);
+      msh(s, new THREE.SphereGeometry(0.085, 12, 10), shirtMat, 0, 0, 0);
+      msh(s, new THREE.CylinderGeometry(0.072, 0.064, 0.3, 12), shirtMat, 0, -0.15, 0);
+      var el = grp(s, 0, -0.31, 0);
+      msh(el, new THREE.SphereGeometry(0.065, 10, 10), shirtMat, 0, 0, 0);
+      msh(el, new THREE.CylinderGeometry(0.056, 0.048, 0.25, 10), skinMat, 0, -0.125, 0);
+      var hd = grp(el, 0, -0.26, 0);
+      msh(hd, new THREE.SphereGeometry(0.058, 10, 10), skinMat, 0, -0.01, 0);
       if (i === 0) { k.eA = el; k.hA = hd; } else { k.eB = el; k.hB = hd; }
     });
-    k.cane = part(k.hB, 0.035, 1.0, 0.035, 0, -0.35, 0.02, 0x6b4a2b);
+
+    // Tongkat kayu bulat + pegangan melengkung di tangan B
+    var caneGrp = new THREE.Group();
+    msh(caneGrp, new THREE.CylinderGeometry(0.018, 0.016, 0.96, 8), caneMat, 0, -0.34, 0.02);
+    msh(caneGrp, new THREE.SphereGeometry(0.032, 8, 8), caneMat, 0, 0.14, 0.02);
+    k.cane = caneGrp;
+    k.hB.add(k.cane);
+
     k.axe = makeAxe(); k.axe.position.set(0, -0.12, 0.04); k.axe.rotation.x = Math.PI / 2; k.axe.visible = false; k.hA.add(k.axe);
     k.shotgun = makeShotgun(); k.shotgun.position.set(-0.04, -0.05, 0.12); k.shotgun.rotation.set(0.35, 0, 0); k.shotgun.visible = false; k.hA.add(k.shotgun);
-    k.lA = grp(k.hips, 0.1, 0, 0); k.lB = grp(k.hips, -0.1, 0, 0);
+
+    // Kaki kiri & kanan bersendi bulat (pinggul -> paha -> lutut -> betis -> sepatu boot + sol)
+    k.lA = grp(k.hips, 0.115, -0.02, 0);
+    k.lB = grp(k.hips, -0.115, -0.02, 0);
     [k.lA, k.lB].forEach(function (l) {
-      part(l, 0.15, 0.42, 0.16, 0, -0.21, 0, pant);
-      var kn = grp(l, 0, -0.42, 0); part(kn, 0.12, 0.42, 0.13, 0, -0.21, 0, pant); part(kn, 0.12, 0.07, 0.26, 0, -0.455, 0.06, 0x2b2420);
+      msh(l, new THREE.SphereGeometry(0.092, 10, 10), pantMat, 0, 0, 0);
+      msh(l, new THREE.CylinderGeometry(0.092, 0.082, 0.4, 12), pantMat, 0, -0.2, 0);
+      var kn = grp(l, 0, -0.4, 0);
+      msh(kn, new THREE.SphereGeometry(0.08, 10, 10), pantMat, 0, 0, 0);
+      msh(kn, new THREE.CylinderGeometry(0.078, 0.068, 0.36, 12), pantMat, 0, -0.18, 0);
+      msh(kn, new THREE.BoxGeometry(0.145, 0.11, 0.25), bootMat, 0, -0.39, 0.05);
+      msh(kn, new THREE.BoxGeometry(0.155, 0.032, 0.27), soleMat, 0, -0.44, 0.05);
     });
     return k;
   }
