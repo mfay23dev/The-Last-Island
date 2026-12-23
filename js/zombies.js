@@ -13,7 +13,7 @@
     { w: 0.22, h: 0.8, d: 0.24, oy: -0.4, px: 0.13, py: 0.8, pz: 0, c: 'pant' }
   ];
   var SKINU = [0xc9b8ae, 0xb8a9a0, 0xbfb0a2, 0xa8b0a4, 0xc4b2a6], SHIRTU = [0x2a2d33, 0x3a2f2a, 0x333c3a, 0x40382c, 0x2f3440];
-  var killed = 0, Z = [], parts = null, UP = {}, N = 0, vis = false, lastQ = '';
+  var killed = 0, Z = [], parts = null, UP = {}, N = 0, vis = false, lastQ = '', isUltraZ = false, lastMp = false;
   var m = new THREE.Matrix4(), root = new THREE.Matrix4(), t1 = new THREE.Matrix4(), r1 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   var ac = null, lastGroan = 0;
 
@@ -35,7 +35,7 @@
     if (now - lastGroan < 2500) return;
     lastGroan = now;
     var vol = Math.max(0.02, 0.22 * (1 - d / 40));
-    if (lastQ === 'ultra') { tone(90, 46, 1.3, vol, 'sawtooth'); setTimeout(function () { tone(140, 70, 0.8, vol * 0.6, 'triangle'); }, 190); }
+    if (isUltraZ) { tone(90, 46, 1.3, vol, 'sawtooth'); setTimeout(function () { tone(140, 70, 0.8, vol * 0.6, 'triangle'); }, 190); }
     else tone(110, 55, 0.9, vol, 'sawtooth');
   }
   function thud() { tone(160, 50, 0.18, 0.22, 'square'); }
@@ -58,17 +58,21 @@
 
   function build() {
     destroy();
-    lastQ = Settings.data.quality; N = CNT[lastQ];
+    var mp = !!(window.Net && Net.active());
+    lastMp = mp;
+    lastQ = Settings.data.quality;
+    isUltraZ = mp ? false : (lastQ === 'ultra');
+    N = mp ? 36 : CNT[lastQ];
     var rnd = rngf(33), hm = homes(N, rnd), i, o = { x: 0, z: 0, y: 0 };
     for (i = 0; i < N; i++) {
       o.x = hm[i][0]; o.z = hm[i][1]; o.y = W.height(o.x, o.z) + 1.7;
       for (var k = 0; k < 4; k++) W.collide(o); // geser keluar dari dinding bangunan
-      var U = lastQ === 'ultra', runner = rnd() < (U ? 0.06 : 0.12);
+      var U = isUltraZ, runner = rnd() < (U ? 0.06 : 0.12);
       Z.push({ x: o.x, z: o.z, y: W.height(o.x, o.z), hx: o.x, hz: o.z, yaw: rnd() * 6.283, hp: 100, state: 'idle', spd: U ? (runner ? 2.4 : 0.95 + rnd() * 0.7) : (runner ? 4.0 : 1.9 + rnd() * 1.3),
         sight: U ? (runner ? 30 : 22) : (runner ? 32 : 24), v: 0, sc: 0.93 + rnd() * 0.14, limp: rnd() < 0.5 ? -1 : 1, arm: Math.floor(rnd() * 3), hr: (rnd() - 0.5) * 0.5, shirt: rnd() < 0.55, phase: rnd() * 6, atk: 0, swing: 0, stun: 0, fall: 0, t: 0, waitT: rnd() * 4, wx: o.x, wz: o.z, moving: false, hid: false,
         col: U ? [SKINU[Math.floor(rnd() * 5)], SHIRTU[Math.floor(rnd() * 5)], PANT[Math.floor(rnd() * 3)]] : [SKIN[Math.floor(rnd() * 4)], CLOTH[Math.floor(rnd() * 5)], PANT[Math.floor(rnd() * 3)]] });
     }
-    if (lastQ === 'ultra') { buildUltra(); return; }
+    if (isUltraZ) { buildUltra(); return; }
     parts = SPEC.map(function (s) {
       var g = new THREE.BoxGeometry(s.w, s.h, s.d); g.translate(0, s.oy, 0);
       var mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), N), c = new THREE.Color();
@@ -84,7 +88,7 @@
 
   function write(i, z, t) {
     if (z.state === 'gone') { hideAt(i); return; }
-    if (lastQ === 'ultra') { writeUltra(i, z, t); return; }
+    if (isUltraZ) { writeUltra(i, z, t); return; }
     root.makeRotationY(z.yaw); root.setPosition(z.x, z.y, z.z);
     if (z.fall > 0) { r1.makeRotationX(z.fall * 1.5708); root.multiply(r1); }
     var leg = Math.sin(z.phase) * 0.7, base = -1.35, sway = Math.sin(z.phase * 0.5) * 0.12,
@@ -271,7 +275,7 @@
       da = Math.atan2(tx - z.x, tz - z.z) - z.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); z.yaw += da * Math.min(1, dt * 6);
       var nx = z.x + Math.sin(z.yaw) * sp * dt, nz = z.z + Math.cos(z.yaw) * sp * dt;
       if (W.height(nx, nz) > -0.25 || Places.floor(nx, nz, z.y) > -1e8) { z.x = nx; z.z = nz; }
-      z.phase += dt * sp * (lastQ === 'ultra' ? 3.6 : 2.4);
+      z.phase += dt * sp * (isUltraZ ? 3.6 : 2.4);
     } else if (z.state === 'chase') {
       da = Math.atan2(dx, dz) - z.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); z.yaw += da * Math.min(1, dt * 8);
     }
@@ -355,7 +359,7 @@
     kills: function () { return killed; },
     show: function (v) {
       vis = v;
-      if (v && (!parts || lastQ !== Settings.data.quality)) build();
+      var curMp = !!(window.Net && Net.active()); if (v && (!parts || lastMp !== curMp || (!curMp && lastQ !== Settings.data.quality))) build();
       if (parts) parts.forEach(function (p) { p.visible = v; });
     },
     update: update, hit: hit, thud: thud, reset: reset, shootNear: shootNear, spawnAmbush: spawnAmbush, all: function () { return Z; }
