@@ -603,6 +603,7 @@
 
   function trackText() {
     var s = ST.stage, n;
+    if (s === 0 && ST.met) return 'Misi: Bicara dengan Kakek untuk misi ' + (isMp() ? 'bersama (' + needNow() + ' kayu)' : 'pertama');
     if (s === 1) { var nd = needNow(); n = Math.min(logsNow(), nd); return 'Misi: Kumpulkan ' + nd + ' gelondong kayu' + (isMp() ? ' bersama' : '') + ' (' + n + '/' + nd + ')' + (n >= nd ? ' - temui Kakek' : ''); }
     if (s === 3) { n = Math.min(ST.kills, 5); return 'Misi: Habisi 5 zombie (' + n + '/5)' + (n >= 5 ? ' - temui Kakek' : ''); }
     if (s === 5) {
@@ -666,7 +667,13 @@
     if (d < 0.75 && d > 0.001) { p.x = KX - dx / d * 0.75; p.z = KZ - dz / d * 0.75; }
 
     var a = A.house;
-    if (!ST.met && !talking && !blocked && Math.abs(p.x - a.x) < 5.7 && Math.abs(p.z - a.z) < 4.2 && Math.abs(p.y - 1.7 - KY) < 1.3) greeting();
+    if (!ST.met && !talking && !blocked) {
+      var atHouse = Math.hypot(KX - a.x, KZ - a.z) < 9;
+      var hitGreet = atHouse
+        ? (Math.abs(p.y - 1.7 - KY) < 1.3 && ((Math.abs(p.x - a.x) < 1.7 && p.z >= a.z + 2.6 && p.z <= a.z + 5.2) || (Math.abs(p.x - a.x) < 4.8 && p.z < a.z + 3.8 && p.z > a.z - 3.6)))
+        : (d < 4.2 && Math.abs(p.y - 1.7 - KY) < 1.8);
+      if (hitGreet) greeting();
+    }
 
     var kk = Zombies.kills();
     if (ST.stage === 3) ST.kills += Math.max(0, kk - lastKills);
