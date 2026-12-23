@@ -500,8 +500,10 @@
     })();
   }
 
-  var NEED = 5, canTalkFlag = false;
-  function logsNow() { return ctx ? ctx.logs() : 0; }
+  var NEED = 5, sharedLogs = 0, canTalkFlag = false;
+  function isMp() { return !!(window.Net && Net.active()); }
+  function needNow() { return isMp() ? 15 : NEED; }
+  function logsNow() { return isMp() ? sharedLogs : (ctx ? ctx.logs() : 0); }
 
   function greeting() {
     open();
@@ -551,10 +553,10 @@
   function questOption() {
     var s = ST.stage;
     if (s === 0) return { t: 'Ada yang bisa kubantu?', f: function () {
-      offer(['Kau lihat dermaga itu? Perahu kecil di sana sudah hampir lapuk.', 'Aku ingin membangun yang baru. Bawakan aku 5 gelondong kayu. Tebang pohon pakai kapakmu, lalu potong batangnya.'], function () { ST.stage = 1; }, 'Misi baru: Kumpulkan 5 gelondong kayu'); } };
-    if (s === 1) return logsNow() >= NEED
-      ? { t: 'Serahkan 5 gelondong kayu', f: function () { ctx.takeLogs(NEED); ST.stage = 2; reward(['Kayu yang bagus! Cukup untuk lunas perahu.'], hub); } }
-      : { t: 'Soal kayu tadi...', f: function () { say(['Kau baru punya ' + logsNow() + ' dari ' + NEED + ' gelondong. Tebang pohon, lalu potong batangnya jadi gelondong.'], hub); } };
+      offer(['Kau lihat dermaga itu? Perahu kecil di sana sudah hampir lapuk.', 'Aku ingin membangun yang baru. Bawakan aku ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama seluruh tim di server!' : '. Tebang pohon pakai kapakmu, lalu potong batangnya.')], function () { ST.stage = 1; }, 'Misi baru: Kumpulkan ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama!' : '')); } };
+    if (s === 1) return logsNow() >= needNow()
+      ? { t: 'Serahkan ' + needNow() + ' gelondong kayu', f: function () { if (isMp()) { if (window.Net) Net.sendEvent({ t: 'q1done' }); } else { ctx.takeLogs(needNow()); } ST.stage = 2; sharedLogs = 0; reward(['Kayu yang bagus! Cukup untuk lunas perahu.'], hub); } }
+      : { t: 'Soal kayu tadi...', f: function () { say([(isMp() ? 'Tim kalian baru mengumpulkan ' : 'Kau baru punya ') + logsNow() + ' dari ' + needNow() + ' gelondong. Tebang pohon, lalu potong batangnya jadi gelondong.'], hub); } };
     if (s === 2) return { t: 'Ada tugas lain?', f: function () {
       offer(['Kampung di barat dipenuhi mereka. Selama mereka berkeliaran, kita tidak bisa lewat.', 'Habisi 5 zombie. Pukul sampai jatuh, jangan biarkan mereka mengepungmu.'], function () { ST.stage = 3; ST.kills = 0; lastKills = Zombies.kills(); }, 'Misi baru: Habisi 5 zombie'); } };
     if (s === 3) return ST.kills >= 5
@@ -601,7 +603,7 @@
 
   function trackText() {
     var s = ST.stage, n;
-    if (s === 1) { n = Math.min(logsNow(), NEED); return 'Misi: Kumpulkan 5 gelondong kayu (' + n + '/5)' + (n >= NEED ? ' - temui Kakek' : ''); }
+    if (s === 1) { var nd = needNow(); n = Math.min(logsNow(), nd); return 'Misi: Kumpulkan ' + nd + ' gelondong kayu' + (isMp() ? ' bersama' : '') + ' (' + n + '/' + nd + ')' + (n >= nd ? ' - temui Kakek' : ''); }
     if (s === 3) { n = Math.min(ST.kills, 5); return 'Misi: Habisi 5 zombie (' + n + '/5)' + (n >= 5 ? ' - temui Kakek' : ''); }
     if (s === 5) {
       if (ST.pick) return 'Misi: Kembali ke Kakek dan tunjukkan beliungmu';
@@ -771,7 +773,7 @@
   function save() { return { axe: ST.axe, pick: ST.pick, shotgun: ST.shotgun, met: ST.met, stage: ST.stage, kills: ST.kills, graveSeen: ST.graveSeen, crates: ST.crates, doorOpen: ST.doorOpen }; }
   function load(o, legacy) {
     ST = NEW();
-    climaxFired = false; waitNoted = false; searching = false; exitStep = 3;
+    climaxFired = false; waitNoted = false; searching = false; exitStep = 3; sharedLogs = 0;
     if (legacy) { ST.axe = true; ST.met = true; }
     else if (o) {
       ST.axe = !!o.axe; ST.met = !!o.met; ST.stage = o.stage | 0; ST.kills = o.kills | 0;
@@ -805,6 +807,11 @@
     doorTarget: doorTarget, openDoor: openDoorGame, doorBusy: function () { return doorActive; },
     lootTarget: lootTarget, takeLoot: takeLoot,
     completeEnding: function () { ST.stage = 9; ST.shotgun = false; climaxFired = false; searching = false; var hp = homePos(); KX = hp.x; KZ = hp.z; KY = hp.y; if (K) K.root.position.set(KX, KY, KZ); },
+    applySharedLog: function (n) { sharedLogs = Math.min(999, sharedLogs + (n || 1)); },
+    applyQ1Done: function () { if (ST.stage < 2) ST.stage = 2; sharedLogs = 0; },
+    resetSharedWood: function () { sharedLogs = 0; },
+    sharedLogs: function () { return sharedLogs; },
+    needNow: needNow,
     count: function (k) { return ctx ? ctx.count(k) : 0; }, take: function (k, n) { if (ctx) ctx.take(k, n); },
     save: save, load: load, reset: reset, makeAxe: makeAxe, makePick: makePick, makeShotgun: makeShotgun, buildKakek: buildKakek
   };
