@@ -357,6 +357,7 @@
   window.Sfx = { tone: tone };
   window.Zombies = {
     kills: function () { return killed; },
+    countKill: function () { killed++; },
     show: function (v) {
       vis = v;
       var curMp = !!(window.Net && Net.active()); if (v && (!parts || lastMp !== curMp || (!curMp && lastQ !== Settings.data.quality))) build();
