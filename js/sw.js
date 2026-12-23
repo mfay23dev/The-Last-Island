@@ -1,4 +1,4 @@
-var CACHE = 'tli-v22';
+var CACHE = 'tli-v23';
 var ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ var ASSETS = [
   './js/mpstory.js',
   './js/net.js',
   './js/radio.js',
+  './js/shotgun.js',
   './js/game.js',
   './js/loading.js',
   './js/menu.js'
