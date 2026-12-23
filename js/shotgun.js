@@ -48,6 +48,7 @@
       '#sgHit:before,#sgHit:after{content:"";position:absolute;left:11px;top:0;width:2.5px;height:24px;',
       'background:#ff5252;box-shadow:0 0 6px rgba(255,60,60,.9);border-radius:2px}',
       '#sgHit:before{transform:rotate(45deg)}#sgHit:after{transform:rotate(-45deg)}',
+      '#btnAim[hidden],#btnReload[hidden],#sgReticle[hidden]{display:none!important}',
       '#sgFlash{position:fixed;inset:0;pointer-events:none;z-index:18;',
       'background:radial-gradient(circle at 55% 60%,rgba(255,215,120,.42),rgba(255,140,40,.08) 40%,transparent 70%);opacity:0}'
     ].join('');
@@ -55,7 +56,7 @@
 
     var bAim = document.createElement('button');
     bAim.id = 'btnAim';
-    bAim.hidden = true;
+    bAim.hidden = true; bAim.style.display = 'none';
     bAim.innerHTML = '<span>\uD83C\uDFAF</span><small>Bidik</small>';
     bAim.addEventListener('touchstart', function (e) { e.preventDefault(); toggleAim(); }, { passive: false });
     bAim.addEventListener('click', function (e) { if (e.detail) toggleAim(); });
@@ -63,7 +64,7 @@
 
     var bRel = document.createElement('button');
     bRel.id = 'btnReload';
-    bRel.hidden = true;
+    bRel.hidden = true; bRel.style.display = 'none';
     bRel.textContent = '\uD83D\uDD2B 6/12';
     bRel.addEventListener('touchstart', function (e) { e.preventDefault(); startReload(); }, { passive: false });
     bRel.addEventListener('click', function (e) { if (e.detail) startReload(); });
@@ -71,7 +72,7 @@
 
     var ret = document.createElement('div');
     ret.id = 'sgReticle';
-    ret.hidden = true;
+    ret.hidden = true; ret.style.display = 'none';
     ret.innerHTML = '<i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i>';
     document.body.appendChild(ret);
 
@@ -426,10 +427,10 @@
     var ret = document.getElementById('sgReticle');
     var hm = document.getElementById('sgHit');
     var fl = document.getElementById('sgFlash');
-    if (bAim) { bAim.hidden = !holding; bAim.classList.toggle('on', aiming); }
-    if (bRel) { bRel.hidden = !holding; updAmmoHud(); }
+    if (bAim) { bAim.hidden = !holding; bAim.style.display = holding ? 'flex' : 'none'; bAim.classList.toggle('on', aiming); }
+    if (bRel) { bRel.hidden = !holding; bRel.style.display = holding ? 'flex' : 'none'; updAmmoHud(); }
     if (ret) {
-      ret.hidden = !holding;
+      ret.hidden = !holding; ret.style.display = holding ? 'block' : 'none';
       var sp = Math.round(18 - aimT * 10 + recoilT * 16);
       ret.style.setProperty('--sp', sp + 'px');
     }
@@ -458,7 +459,7 @@
       W.camera.updateProjectionMatrix();
     }
     var ids = ['btnAim', 'btnReload', 'sgReticle'];
-    ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
+    ids.forEach(function (id) { var el = document.getElementById(id); if (el) { el.hidden = true; el.style.display = 'none'; } });
   }
 
   window.Shotgun = {
