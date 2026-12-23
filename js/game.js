@@ -83,16 +83,18 @@
   }
 
   // ---------- Alat (Tool) ----------
+  var hadGun = false;
   function unlockedTools() {
     var list = ['hand'];
     if (NPC.hasAxe()) list.push('axe');
     if (NPC.hasPick()) list.push('pick');
+    if (window.Shotgun && Shotgun.has()) list.push('shotgun');
     return list;
   }
   function updTool() {
     var list = unlockedTools();
     if (list.indexOf(tool) < 0) tool = 'hand';
-    var map = { hand: ['\u270B', 'Tangan'], axe: ['\uD83E\uDE93', 'Kapak'], pick: ['\u26CF\uFE0F', 'Beliung'] };
+    var map = { hand: ['\u270B', 'Tangan'], axe: ['\uD83E\uDE93', 'Kapak'], pick: ['\u26CF\uFE0F', 'Beliung'], shotgun: ['\uD83D\uDD2B', 'Shotgun'] };
     var d = map[tool];
     $('toolIcon').textContent = d[0];
     $('toolLbl').textContent = d[1];
@@ -101,7 +103,7 @@
     var list = unlockedTools();
     tool = list[(list.indexOf(tool) + 1) % list.length];
     updTool();
-    var names = { hand: 'Tangan kosong', axe: 'Kapak', pick: 'Beliung' };
+    var names = { hand: 'Tangan kosong', axe: 'Kapak', pick: 'Beliung', shotgun: 'Shotgun' };
     note('Alat: ' + names[tool]);
   }
 
@@ -485,6 +487,7 @@
     var hasAxe = NPC.hasAxe(), hasPick = NPC.hasPick();
     if (hasAxe && !hadAxe) { hadAxe = true; tool = 'axe'; updTool(); }
     if (hasPick && !hadPick) { hadPick = true; tool = 'pick'; updTool(); }
+    if (window.Shotgun && Shotgun.has() && !hadGun) { hadGun = true; tool = 'shotgun'; updTool(); }
 
     cd -= dt; hitCd -= dt; kick = Math.max(0, kick - dt * 0.5);
     // satu tombol Action terpadu: bicara, mancing, pintu, loot, menempa, radio, batu, tebang kayu, atau pukul zombie
@@ -506,7 +509,7 @@
       : act === 'radio' ? ('\uD83D\uDCFB|' + (rd.station > 0 ? 'Ganti Lagu' : 'Nyalakan Radio'))
       : act === 'rock' ? (!hasPick ? '\u26D4|Butuh beliung' : tool === 'pick' ? '\u26CF\uFE0F|Gali Tanah' : '\u26CF\uFE0F|Pilih Beliung')
       : act === 'chop' ? (!hasAxe ? '\u26D4|Butuh kapak' : tool === 'axe' ? '\uD83E\uDE93|' + (tg.kind === 'tree' ? 'Tebang ' : 'Potong ') + tg.left : '\uD83E\uDE93|Pilih Kapak')
-      : (tool === 'axe' ? '\uD83E\uDE93|Pukul' : tool === 'pick' ? '\u26CF\uFE0F|Pukul' : '\uD83D\uDC4A|Action');
+      : (tool === 'shotgun' ? '\uD83D\uDD2B|Tembak' : tool === 'axe' ? '\uD83E\uDE93|Pukul' : tool === 'pick' ? '\u26CF\uFE0F|Pukul' : '\uD83D\uDC4A|Action');
     if (al !== lastAct) {
       lastAct = al;
       var pr = al.split('|');
@@ -516,7 +519,7 @@
     $('btnAct').hidden = $('btnTool').hidden = p.swim || dead;
     var ch = $('crosshair');
     if (ch) {
-      ch.hidden = p.swim || dead || !!intro || !!cine || !!climax || !!ending;
+      ch.hidden = p.swim || dead || !!intro || !!cine || !!climax || !!ending || (tool === 'shotgun' && window.Shotgun && Shotgun.has());
       ch.classList.toggle('active', act !== 'hit');
     }
 
@@ -540,6 +543,9 @@
       else if (tool !== 'axe') note('Ganti alat ke Kapak dengan tombol Tool!');
       else { Chunks.hit(tg, p.x, p.z); kick = 0.07; axeS = 1; }
       cd = 0.45;
+    }
+    else if (act === 'hit' && tool === 'shotgun' && window.Shotgun && Shotgun.has() && !p.swim && !dead) {
+      if (actPress) Shotgun.fire(p);
     }
     else if (act === 'hit' && actDown && hitCd <= 0 && !p.swim && !dead) {
       hitCd = 0.55; kick = 0.1; axeS = 1;
@@ -588,6 +594,7 @@
     NPC.update(p, dt, t, !!(intro || cine || dead || climax || ending));
     if (window.Fishing && Fishing.update) Fishing.update(p, dt, t);
     if (window.Radio && Radio.update) Radio.update(p, dt, t);
+    if (window.Shotgun && Shotgun.update) Shotgun.update(p, dt, tool, !!(intro || cine || dead || climax || ending || p.swim || (window.Forge && Forge.busy && Forge.busy()) || (window.Fishing && Fishing.busy && Fishing.busy())));
     if (window.Net) Net.update(p, stance, dt);
     Story.updateAltar(t);
     Rocks.update(dt);
@@ -623,7 +630,8 @@
     if (NPC.setHiddenKakek) NPC.setHiddenKakek(isMulti && Net.hasRole('p3'));
     if (sv) NPC.load(sv.npc, sv.npc === undefined); else NPC.reset();
     if (NPC.resetSharedWood) NPC.resetSharedWood();
-    hadAxe = NPC.hasAxe(); hadPick = NPC.hasPick();
+    if (window.Shotgun) Shotgun.reset();
+    hadAxe = NPC.hasAxe(); hadPick = NPC.hasPick(); hadGun = false;
     tool = (sv && sv.tool) ? sv.tool : (hadPick ? 'pick' : hadAxe ? 'axe' : 'hand');
     updTool();
     if (window.Forge) { if (isMulti && Net.role() === 'p2') Forge.reset(); else Forge.syncPick(NPC.hasPick()); }
@@ -666,6 +674,7 @@
     Zombies.show(false);
     if (window.Fishing) Fishing.close();
     if (window.Radio) Radio.show(false);
+    if (window.Shotgun) Shotgun.reset();
     if (window.MpStory) MpStory.reset();
     mpTalk = null;
     if (NPC.setHiddenKakek) NPC.setHiddenKakek(false);
@@ -768,6 +777,8 @@
         if (NPC.applyQ1Done) NPC.applyQ1Done();
         hp = 100; updateHp();
         note('Misi 1 selesai bersama! Nyawa pulih.');
+      } else if (ev.t === 'shot') {
+        if (window.Shotgun && Shotgun.onRemoteShot) Shotgun.onRemoteShot(ev, p);
       } else if (ev.t === 'fish') {
         var kn = Net.getName('p3') || 'Kakek';
         note('Kakek (' + kn + ') dapat ' + ev.name + ' ' + ev.kg + ' kg [' + ev.rarity + ']!');
@@ -835,6 +846,7 @@
     });
   }
   if (window.Fishing) Fishing.init({ note: note, heal: function (n) { hp = Math.min(100, hp + n); updateHp(); } });
+  if (window.Shotgun) Shotgun.init({ note: note, ammo: function (op, n) { if (op === 'get') return inv.ammo || 0; var t = Math.min(inv.ammo || 0, n || 0); inv.ammo = Math.max(0, (inv.ammo || 0) - t); updInv(); return t; } });
   Rocks.init({ note: note });
   window.Game = { start: start, stop: stop, note: note, hasSave: function () { return !!readSave(); } };
 })();
