@@ -1,5 +1,6 @@
 // Radio / Pemutar Lagu 3D Low-Poly Stylized di beberapa lokasi pulau
 // Menggunakan Web Audio API murni (100% offline, tanpa file MP3 eksternal)
+// Fitur: auto-unlock saat sentuhan pertama, volume spasial 3D berbasis jarak, dan stereo panning kiri/kanan.
 // Lokasi: Dermaga dekat kapal, dekat penempa besi (belakang rumah Kakek), dan meja rumah Kakek.
 (function () {
   var W = window.World, A = window.Chunks.at;
@@ -10,7 +11,7 @@
   var STATIONS = [
     { name: 'Mati', color: 0x3b3f45, bpm: 0 },
     { name: 'Senja di Dermaga', color: 0xffb347, bpm: 72 },
-    { name: 'Bara & Besi', color: 0xff6b35, bpm: 96 },
+    { name: 'Ombak Tenang', color: 0x7fd8be, bpm: 60 },
     { name: 'Sembilan Tahun', color: 0x62d5ff, bpm: 64 }
   ];
 
@@ -21,7 +22,7 @@
     C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
   };
 
-  // Pola musik tiap stasiun (8 langkah per putaran)
+  // Pola musik tiap stasiun (nuansa adem & damai)
   var CHORDS_1 = [
     [HZ.F3, HZ.A3, HZ.C4, HZ.E4],
     [HZ.E3, HZ.G3, HZ.B3, HZ.D4],
@@ -29,12 +30,17 @@
     [HZ.C3, HZ.E3, HZ.G3, HZ.B3]
   ];
   var MEL_1 = [HZ.A4, 0, HZ.G4, HZ.E4, HZ.F4, 0, HZ.D4, HZ.E4];
-  var BASS_2 = [HZ.A3, 0, HZ.A3, HZ.C4, HZ.D4, 0, HZ.E4, HZ.D4];
-  var PLUCK_2 = [HZ.E4, HZ.A4, HZ.C5, HZ.A4, HZ.F4, HZ.A4, HZ.G4, HZ.E4];
+  var CHORDS_2 = [
+    [HZ.C3, HZ.E3, HZ.G3, HZ.B3],
+    [HZ.A3, HZ.C4, HZ.E4, HZ.G4],
+    [HZ.F3, HZ.A3, HZ.C4, HZ.E4],
+    [HZ.G3, HZ.B3, HZ.D4, HZ.F4]
+  ];
+  var MEL_2 = [HZ.G4, 0, HZ.E4, HZ.C4, HZ.D4, 0, HZ.E4, 0, HZ.A4, 0, HZ.G4, HZ.E4, HZ.D4, 0, HZ.C4, 0];
   var MEL_3 = [HZ.E5, 0, HZ.D5, HZ.C5, HZ.B3 * 2, 0, HZ.A4, 0, HZ.F4, HZ.A4, HZ.C5, 0, HZ.G4, 0, HZ.E4, 0];
 
-  // ---------- Audio Engine (Web Audio API) ----------
-  var ac = null, master = null, stepIdx = 0, stepTimer = 0, curStation = 0, curVol = 0, beatPulse = 0;
+  // ---------- Audio Engine (Web Audio API + Stereo Panning) ----------
+  var ac = null, master = null, panner = null, stepIdx = 0, stepTimer = 0, curStation = 0, curVol = 0, curPan = 0, beatPulse = 0;
 
   function ensureAudio() {
     if (!ac) {
@@ -43,13 +49,33 @@
       ac = new Ctx();
       master = ac.createGain();
       master.gain.value = 0;
-      master.connect(ac.destination);
+      if (ac.createStereoPanner) {
+        panner = ac.createStereoPanner();
+        panner.pan.value = 0;
+        master.connect(panner);
+        panner.connect(ac.destination);
+      } else {
+        master.connect(ac.destination);
+      }
     }
     if (ac.state === 'suspended') {
       try { ac.resume(); } catch (e) {}
     }
     return ac;
   }
+
+  // Auto-unlock AudioContext pada sentuhan / klik / tombol pertama kali
+  function unlockOnGesture() {
+    ensureAudio();
+    if (ac && ac.state === 'running') {
+      ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach(function (ev) {
+        window.removeEventListener(ev, unlockOnGesture, true);
+      });
+    }
+  }
+  ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, unlockOnGesture, { capture: true, passive: true });
+  });
 
   function playNote(freq, dur, vol, type, slideTo) {
     if (!ac || !master || !freq) return;
@@ -95,12 +121,14 @@
       var m1 = MEL_1[idx % MEL_1.length];
       if (m1) playNote(m1, 0.65, 0.07, 'sine');
     } else if (st === 2) {
-      // Bara & Besi: petikan hangat + ketukan santai
-      if (idx % 2 === 0) { playKick(); beatPulse = 1; }
-      var b2 = BASS_2[idx % BASS_2.length];
-      if (b2) playNote(b2 * 0.5, 0.28, 0.11, 'triangle');
-      var p2 = PLUCK_2[idx % PLUCK_2.length];
-      if (p2) playNote(p2, 0.24, 0.065, 'square');
+      // Ombak Tenang: pad lembut + melodi damai seperti angin pantai
+      if (idx % 4 === 0) {
+        var ch2 = CHORDS_2[(idx >> 2) % CHORDS_2.length];
+        for (var j = 0; j < ch2.length; j++) playNote(ch2[j], 2.4, 0.042, 'sine');
+        beatPulse = 0.7;
+      }
+      var m2 = MEL_2[idx % MEL_2.length];
+      if (m2) playNote(m2, 1.15, 0.068, 'triangle');
     } else if (st === 3) {
       // Sembilan Tahun: melodi kotak musik nostalgia
       var m3 = MEL_3[idx % MEL_3.length];
@@ -315,8 +343,8 @@
     if (!shown || !built) return;
     beatPulse = Math.max(0, beatPulse - dt * 4.2);
 
-    // Cari radio aktif terdekat dari pemain
-    var best = null, bestD = 999;
+    // Cari radio aktif terdekat dari pemain (jarak 3D: X, Y, Z)
+    var best = null, bestD = 999, bestDx = 0, bestDz = 0;
     for (var i = 0; i < radios.length; i++) {
       var r = radios[i];
       var st = STATIONS[r.station];
@@ -342,26 +370,39 @@
       }
 
       if (on) {
-        var d = Math.hypot(r.x - p.x, r.z - p.z);
-        if (d < bestD) { bestD = d; best = r; }
+        var dx = r.x - p.x;
+        var dy = r.y - (p.y - (p.drop || 0));
+        var dz = r.z - p.z;
+        var d = Math.hypot(dx, dy, dz);
+        if (d < bestD) { bestD = d; best = r; bestDx = dx; bestDz = dz; }
       }
     }
 
-    // Volume spasial berdasarkan jarak (terdengar jelas <4 m, memudar sampai 28 m)
-    var wantVol = 0;
+    // Volume spasial 3D berdasarkan jarak (jelas <3.5 m, memudar halus sampai 28 m)
+    var wantVol = 0, wantPan = 0;
     if (best && bestD < 28) {
       var norm = Math.max(0, 1 - Math.max(0, bestD - 3.5) / 24.5);
       wantVol = norm * norm * 0.65;
+      // Stereo panning: arah kanan pemain = (cos(yaw), -sin(yaw))
+      var hd = Math.hypot(bestDx, bestDz) || 1;
+      var rx = Math.cos(p.yaw || 0), rz = -Math.sin(p.yaw || 0);
+      var panRaw = (bestDx * rx + bestDz * rz) / hd;
+      // Kurangi panning saat sangat dekat agar terdengar penuh di kedua telinga
+      var panFade = Math.min(1, Math.max(0, (bestD - 1.2) / 3.5));
+      wantPan = Math.max(-0.9, Math.min(0.9, panRaw * panFade));
       if (curStation !== best.station) {
         curStation = best.station;
         stepIdx = 0;
         stepTimer = 0.05;
       }
     }
-    curVol += (wantVol - curVol) * Math.min(1, dt * 6);
+    var smooth = Math.min(1, dt * 6);
+    curVol += (wantVol - curVol) * smooth;
+    curPan += (wantPan - curPan) * Math.min(1, dt * 8);
 
     if (ac && master) {
       master.gain.setValueAtTime(curVol, ac.currentTime);
+      if (panner) panner.pan.setValueAtTime(curPan, ac.currentTime);
       if (best && curVol > 0.015 && ac.state === 'running') {
         var bpm = STATIONS[best.station].bpm || 72;
         var beatSec = 60 / bpm / 2;
@@ -379,6 +420,7 @@
     update: update,
     target: target,
     toggle: toggle,
+    unlock: ensureAudio,
     stationName: function (r) { return r ? STATIONS[r.station].name : 'Mati'; }
   };
 })();
