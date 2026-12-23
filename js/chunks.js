@@ -318,7 +318,10 @@
   }
 
   function enable(px, pz) {
-    cfg = CFG[Settings.data.quality];
+    var baseCfg = CFG[Settings.data.quality];
+    var mp = !!(window.Net && Net.active());
+    // Saat mabar, jarak & kepadatan pohon diseragamkan agar posisi kayu/pohon 100% identik di semua HP
+    cfg = mp ? { rc: baseCfg.rc, tr: 200, tsp: 7 } : baseCfg;
     on = true;
     W.height = height; W.collide = collide;
     W.setMenuVisible(false);
