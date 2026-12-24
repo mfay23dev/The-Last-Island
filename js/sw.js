@@ -1,4 +1,4 @@
-var CACHE = 'tli-v24';
+var CACHE = 'tli-v25';
 var ASSETS = [
   './',
   './index.html',
