@@ -636,15 +636,16 @@
       a.phase += dt * (4 + speed * 2.2);
       var swing = Math.sin(a.phase) * 0.62 * moving;
       var cBend = a.stance === 1 ? 0.55 : 0;
-      a.legL.rotation.x = swing - cBend * 0.55;
-      a.legR.rotation.x = -swing - cBend * 0.55;
-      if (a.kneeL) a.kneeL.rotation.x = Math.max(0, Math.sin(a.phase - 0.6)) * 0.72 * moving + cBend;
-      if (a.kneeR) a.kneeR.rotation.x = Math.max(0, Math.sin(a.phase + Math.PI - 0.6)) * 0.72 * moving + cBend;
+      // Avatar menghadap -Z: +rotX = ayun ke depan (-Z), -rotX = tekuk ke belakang (+Z)
+      a.legL.rotation.x = swing + cBend * 0.55;
+      a.legR.rotation.x = -swing + cBend * 0.55;
+      if (a.kneeL) a.kneeL.rotation.x = -Math.max(0, Math.sin(a.phase - 0.6)) * 0.72 * moving - cBend;
+      if (a.kneeR) a.kneeR.rotation.x = -Math.max(0, Math.sin(a.phase + Math.PI - 0.6)) * 0.72 * moving - cBend;
 
       a.armL.rotation.x = -swing * 0.82;
       a.armR.rotation.x = swing * 0.82;
-      if (a.elbowL) a.elbowL.rotation.x = -0.18 - Math.max(0, Math.sin(a.phase)) * 0.42 * moving;
-      if (a.elbowR) a.elbowR.rotation.x = -0.18 - Math.max(0, Math.sin(a.phase + Math.PI)) * 0.42 * moving;
+      if (a.elbowL) a.elbowL.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase)) * 0.42 * moving;
+      if (a.elbowR) a.elbowR.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase + Math.PI)) * 0.42 * moving;
 
       // Gerak napas halus & postur pinggang/jongkok/tiarap
       var crouch = a.stance === 2 ? -0.58 : a.stance === 1 ? -0.26 : 0;
