@@ -77,11 +77,13 @@
     // Meja kerja di dinding kiri
     shopBox(shopGroup, 1.2, 0.9, 3.2, wx - 3.9, wy + 0.45, wz - 1.2, 0x6b4a2b);
     shopBox(shopGroup, 1.3, 0.12, 3.4, wx - 3.9, wy + 0.94, wz - 1.2, 0x4a4e52);
+    addSolid(wx - 4.55, wy, wz - 2.9, wx - 3.25, wy + 1.0, wz + 0.5);
     // Rak besi di dinding kanan
     shopBox(shopGroup, 0.9, 2.6, 0.12, wx + 3.9, wy + 1.3, wz - 2.6, 0x3b3f44);
     shopBox(shopGroup, 0.9, 2.6, 0.12, wx + 3.9, wy + 1.3, wz - 0.2, 0x3b3f44);
     shopBox(shopGroup, 0.9, 0.1, 2.6, wx + 3.9, wy + 0.9, wz - 1.4, 0x5c6268);
     shopBox(shopGroup, 0.9, 0.1, 2.6, wx + 3.9, wy + 1.8, wz - 1.4, 0x5c6268);
+    addSolid(wx + 3.45, wy, wz - 2.7, wx + 4.35, wy + 2.6, wz - 0.1);
 
     // Ban bekas (torus hitam)
     var tireMat = new THREE.MeshLambertMaterial({ color: 0x1b1d20 });
@@ -94,6 +96,8 @@
       shopGroup.add(tr);
     });
 
+    addSolid(wx - 3.7, wy, wz + 1.6, wx - 1.6, wy + 0.75, wz + 2.8);
+    addSolid(wx + 2.9, wy, wz + 1.5, wx + 3.9, wy + 1.0, wz + 2.5);
     // Knalpot mobil (pipa besi + tabung muffler)
     var pipeMat = new THREE.MeshLambertMaterial({ color: 0x8e969e });
     [[wx + 0.4, wy + 0.2, wz - 2.4, 0.3], [wx - 1.1, wy + 0.18, wz - 1.8, -0.5]].forEach(function (ep) {
@@ -111,6 +115,7 @@
     var drum = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.1, 10), new THREE.MeshLambertMaterial({ color: 0x2f5a78 }));
     drum.position.set(wx + 3.6, wy + 0.55, wz - 3.0);
     shopGroup.add(drum);
+    addSolid(wx + 3.2, wy, wz - 3.4, wx + 4.0, wy + 1.1, wz - 2.6);
 
     // Lampu redup dalam bengkel biar benda-benda jelas terlihat
     var lamp = shopBox(shopGroup, 0.4, 0.12, 0.4, wx, wy + H2 - 0.18, wz, 0xffe4a0, true);
