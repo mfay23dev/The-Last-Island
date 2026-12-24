@@ -480,6 +480,7 @@
     camDrop += ((stance === 0 ? 0 : stance === 1 ? 0.7 : 1.25) - camDrop) * Math.min(1, dt * 8);
     p.drop = camDrop;
     W.collide(p);
+    if (window.Net && Net.collidePlayer) Net.collidePlayer(p);
     var rr = Math.hypot(p.x, p.z);
     var lim = Chunks.R * 1.15;
     if (rr > lim) { p.x *= lim / rr; p.z *= lim / rr; }
