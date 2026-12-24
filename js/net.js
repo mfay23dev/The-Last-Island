@@ -628,6 +628,17 @@
       a.grp.position.x += (a.tx - a.grp.position.x) * k;
       a.grp.position.y += (a.ty - a.grp.position.y) * k;
       a.grp.position.z += (a.tz - a.grp.position.z) * k;
+      // Cegah avatar menembus tanah/dermaga/lantai saat interpolasi jaringan
+      if (window.World && World.height) {
+        var surfY = World.height(a.grp.position.x, a.grp.position.z);
+        if (window.Places && Places.floor) {
+          var flY = Places.floor(a.grp.position.x, a.grp.position.z, a.grp.position.y + 0.5);
+          var ins = Places.inside ? Places.inside(a.grp.position.x, a.grp.position.y, a.grp.position.z) : false;
+          if ((ins && flY > -1e8) || flY > surfY) surfY = flY;
+        }
+        var waveY = World.waveY ? World.waveY(a.grp.position.x, a.grp.position.z, now) : -99;
+        if (waveY - surfY < 0.7 && a.grp.position.y < surfY) a.grp.position.y = surfY;
+      }
       var speed = Math.hypot(a.grp.position.x - prevX, a.grp.position.z - prevZ) / Math.max(dt, 0.001);
       var moving = Math.min(1, speed / 3.2);
       var da = Math.atan2(Math.sin(a.tyaw - a.grp.rotation.y), Math.cos(a.tyaw - a.grp.rotation.y));
@@ -635,7 +646,7 @@
 
       a.phase += dt * (4 + speed * 2.2);
       var swing = Math.sin(a.phase) * 0.62 * moving;
-      var cBend = a.stance === 1 ? 0.55 : 0;
+      var cBend = a.stance === 1 ? 0.85 : 0;
       // Avatar menghadap -Z: +rotX = ayun ke depan (-Z), -rotX = tekuk ke belakang (+Z)
       a.legL.rotation.x = swing + cBend * 0.55;
       a.legR.rotation.x = -swing + cBend * 0.55;
@@ -647,13 +658,13 @@
       if (a.elbowL) a.elbowL.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase)) * 0.42 * moving;
       if (a.elbowR) a.elbowR.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase + Math.PI)) * 0.42 * moving;
 
-      // Gerak napas halus & postur pinggang/jongkok/tiarap
-      var crouch = a.stance === 2 ? -0.58 : a.stance === 1 ? -0.26 : 0;
-      a.bodyGrp.position.y = crouch + Math.abs(Math.sin(a.phase)) * 0.04 * moving;
-      a.bodyGrp.rotation.x = a.stance === 2 ? -1.15 : 0;
+      // Gerak napas halus & postur pinggang/jongkok/tiarap (sepatu & badan tetap di atas permukaan!)
+      var crouch = a.stance === 2 ? 0.08 : a.stance === 1 ? -0.06 : 0;
+      a.bodyGrp.position.y = Math.max(-0.08, crouch + Math.abs(Math.sin(a.phase)) * 0.04 * moving);
+      a.bodyGrp.rotation.x = a.stance === 2 ? -1.35 : 0;
       if (a.torsoGrp) {
         a.torsoGrp.position.y = 0.88 + Math.sin(now * 2.2 + i) * 0.015;
-        a.torsoGrp.rotation.x = a.stance === 1 ? -0.22 : -0.05 * moving;
+        a.torsoGrp.rotation.x = a.stance === 1 ? -0.26 : -0.05 * moving;
       }
       a.headGrp.rotation.y = Math.sin(now * 0.7 + i * 2) * 0.08 * (1 - moving);
     }
@@ -722,6 +733,21 @@
     hasRole: hasRole,
     getName: getName,
     rolePos: rolePos,
+    collidePlayer: function (p) {
+      if (!inGame || !p) return;
+      var ids = Object.keys(avatars), minR = 0.68;
+      for (var i = 0; i < ids.length; i++) {
+        var a = avatars[ids[i]];
+        var dx = p.x - a.grp.position.x, dz = p.z - a.grp.position.z;
+        if (Math.abs((p.y - 1.7) - a.grp.position.y) > 1.6) continue;
+        var d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < minR) {
+          var push = (minR - d);
+          p.x += (dx / d) * push;
+          p.z += (dz / d) * push;
+        }
+      }
+    },
     buildAvatarModel: buildAvatarModel,
     myName: function () { return myName; },
     active: function () { return inGame && !!peer && !peer.destroyed; },
