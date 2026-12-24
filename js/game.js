@@ -10,7 +10,7 @@
   var p = { x: 0, y: 0, z: 0, vy: 0, yaw: Math.PI, pitch: 0, swim: false, drop: 0 };
   var mv = { x: 0, y: 0 }, jump = false, dive = false, chop = false, cd = 0, kick = 0, inv = { log: 0, iron: 0, stone: 0, ammo: 0 }, running = false;
   var hp = 100, hitCd = 0, hurtT = 0, lastHurt = 0, dead = false, mineSeen = false, cine = null, intro = null, climax = null, ending = null, saveT = 0, stance = 0, camDrop = 0, actDown = false, actPress = false, lastAct = null;
-  var tool = 'hand', hadAxe = false, hadPick = false, mpTalk = null;
+  var tool = 'hand', hadAxe = false, hadPick = false, mpTalk = null, mpMet = false;
   var grass, gc, gcx = 1e9, gcz = 1e9, gu = { value: 0 };
 
   // ---------- Rumput ----------
@@ -498,7 +498,8 @@
         lt = (!p.swim && NPC.lootTarget) ? NPC.lootTarget(p.x, p.z, p.yaw) : null,
         dr = (!p.swim && NPC.doorTarget) ? NPC.doorTarget(p.x, p.z, p.yaw) : false,
         p3t = (window.Net && Net.active() && Net.role() !== 'p3' && Net.hasRole('p3')) ? Net.rolePos('p3') : null,
-        nearP3 = !!(p3t && Math.hypot(p3t.x - p.x, p3t.z - p.z) < 4.5),
+        p3Dist = p3t ? Math.hypot(p3t.x - p.x, p3t.z - p.z) : 999,
+        nearP3 = !!(p3t && p3Dist < 4.5 && Math.abs(p.y - 1.7 - p3t.y) < 1.8),
         canFishNow = !!(window.Fishing && Fishing.canFish(p)),
         act = (NPC.canTalk() || nearP3) ? 'talk' : (canFishNow ? 'fish' : (dr ? 'door' : (lt ? 'loot' : (fg ? 'forge' : (rd ? 'radio' : (rk ? 'rock' : (tg ? 'chop' : 'hit')))))));
     var al = act === 'talk' ? '\uD83D\uDCAC|Bicara'
@@ -523,6 +524,10 @@
       ch.classList.toggle('active', act !== 'hit');
     }
 
+    if (nearP3 && !mpMet && !mpTalk && !NPC.busy() && !intro && !cine && !dead && !climax && !ending && !(window.MpStory && MpStory.busy()) && !(window.Fishing && Fishing.busy()) && !(window.Forge && Forge.busy())) {
+      mpMet = true;
+      startMpTalk();
+    }
     if (act === 'talk' && actPress) {
       if (nearP3 && window.Net && Net.active()) startMpTalk();
       else NPC.talk();
@@ -554,7 +559,7 @@
     actPress = false;
     $('btnSit').hidden = $('btnProne').hidden = p.swim || dead;
     $('btnSit').classList.toggle('on', stance === 1); $('btnProne').classList.toggle('on', stance === 2);
-    $('hud').classList.toggle('talk', NPC.busy());
+    $('hud').classList.toggle('talk', NPC.busy() || !!mpTalk);
     if (intro) runIntro(dt);
     else if (climax) runClimax(dt);
     else if (ending) runEnding(dt);
@@ -650,6 +655,7 @@
     $('hud').hidden = false;
     W.frame = frame;
     W.setMenuMode(false);
+    mpTalk = null; mpMet = false;
     if (window.MpStory) MpStory.reset();
     if (isMulti && window.MpStory) {
       var r0 = Net.role();
@@ -676,7 +682,7 @@
     if (window.Radio) Radio.show(false);
     if (window.Shotgun) Shotgun.reset();
     if (window.MpStory) MpStory.reset();
-    mpTalk = null;
+    mpTalk = null; mpMet = false;
     if (NPC.setHiddenKakek) NPC.setHiddenKakek(false);
     NPC.show(false);
     Rocks.show(false);
@@ -756,6 +762,7 @@
     var wasSender = mpTalk.sender;
     mpTalk = null;
     $('dlg').classList.remove('on');
+    $('dlgName').textContent = 'Kakek';
     $('dlgChoices').innerHTML = '';
     if (send && wasSender && window.Net) Net.sendEvent({ t: 'talkEnd' });
   }
@@ -783,6 +790,7 @@
         var kn = Net.getName('p3') || 'Kakek';
         note('Kakek (' + kn + ') dapat ' + ev.name + ' ' + ev.kg + ' kg [' + ev.rarity + ']!');
       } else if (ev.t === 'talkStart') {
+        mpMet = true;
         var isP3 = Net.role() === 'p3';
         var isSender = Net.role() === ev.fromRole;
         var hasP2 = Net.hasRole('p2');
@@ -791,17 +799,16 @@
           [ev.p2Name || 'Si Terdampar', 'Kamu kenal dia?'],
           [ev.mcName || 'Penambang', 'Tidak.'],
           [ev.p2Name || 'Si Terdampar', 'Kenapa dia menunggumu?'],
-          ['Kakek', 'Jangan takut. Aku bukan salah satu dari mereka...']
+          ['Kakek', 'Jangan takut. Aku bukan salah satu dari mereka. Pulau ini sudah berubah sejak sembilan tahun lalu.']
         ] : [
           ['Kakek', 'Akhirnya kamu datang juga, ' + (ev.mcName || 'Nak') + '...'],
-          ['Kakek', 'Cepat kumpulkan kayu dan seng di bengkel dekat kincir angin kota!']
+          ['Kakek', 'Jangan takut. Aku bukan salah satu dari mereka. Pulau ini sudah berubah sejak sembilan tahun lalu.'],
+          ['Kakek', 'Cepat kumpulkan kayu bersama dan cari seng di bengkel dekat kincir angin kota!']
         ];
-        // POV Kakek: putar kamera menghadap pemain yang mengajak bicara
-        if (isP3) {
-          var tp = Net.rolePos(ev.fromRole);
-          if (tp) p.yaw = Math.atan2(-(tp.x - p.x), -(tp.z - p.z));
-        }
-        mpTalk = { i: 0, lines: lines, lock: isP3, sender: isSender };
+        // Putar kamera menghadap lawan bicara saat percakapan dimulai
+        var tp = isP3 ? Net.rolePos(ev.fromRole) : Net.rolePos('p3');
+        if (tp) p.yaw = Math.atan2(-(tp.x - p.x), -(tp.z - p.z));
+        mpTalk = { i: 0, lines: lines, lock: true, sender: isSender };
         $('dlg').classList.add('on');
         function showLine() {
           if (!mpTalk) return;
