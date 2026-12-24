@@ -117,12 +117,13 @@
     var sw = Math.sin(phase) * 0.58 * amt;
     av.legL.rotation.x = sw;
     av.legR.rotation.x = -sw;
-    if (av.kneeL) av.kneeL.rotation.x = Math.max(0, Math.sin(phase - 0.6)) * 0.68 * amt;
-    if (av.kneeR) av.kneeR.rotation.x = Math.max(0, Math.sin(phase + Math.PI - 0.6)) * 0.68 * amt;
+    // Avatar menghadap -Z: lutut menekuk ke belakang (-rotX), siku menekuk ke depan (+rotX)
+    if (av.kneeL) av.kneeL.rotation.x = -Math.max(0, Math.sin(phase - 0.6)) * 0.68 * amt;
+    if (av.kneeR) av.kneeR.rotation.x = -Math.max(0, Math.sin(phase + Math.PI - 0.6)) * 0.68 * amt;
     av.armL.rotation.x = -sw * 0.82;
     av.armR.rotation.x = sw * 0.82;
-    if (av.elbowL) av.elbowL.rotation.x = -0.18 - Math.max(0, Math.sin(phase)) * 0.4 * amt;
-    if (av.elbowR) av.elbowR.rotation.x = -0.18 - Math.max(0, Math.sin(phase + Math.PI)) * 0.4 * amt;
+    if (av.elbowL) av.elbowL.rotation.x = 0.18 + Math.max(0, Math.sin(phase)) * 0.4 * amt;
+    if (av.elbowR) av.elbowR.rotation.x = 0.18 + Math.max(0, Math.sin(phase + Math.PI)) * 0.4 * amt;
     av.bodyGrp.position.y = Math.abs(Math.sin(phase)) * 0.035 * amt;
     if (av.torsoGrp) av.torsoGrp.rotation.x = -0.05 * amt;
   }
@@ -133,17 +134,17 @@
     if (av.kneeR) av.kneeR.rotation.x = 0;
     if (av.torsoGrp) av.torsoGrp.position.y = 0.88 + Math.sin(t * 2.4) * 0.015;
     if (side === 'L') {
-      av.armL.rotation.x = -2.15;
+      av.armL.rotation.x = 2.15;
       av.armL.rotation.z = 0.25 + Math.sin(t * 6) * 0.2;
-      if (av.elbowL) av.elbowL.rotation.x = -0.65 + Math.sin(t * 6) * 0.25;
+      if (av.elbowL) av.elbowL.rotation.x = 0.65 + Math.sin(t * 6) * 0.25;
       av.armR.rotation.x = 0.05;
-      if (av.elbowR) av.elbowR.rotation.x = -0.18;
+      if (av.elbowR) av.elbowR.rotation.x = 0.18;
     } else {
-      av.armR.rotation.x = -2.15;
+      av.armR.rotation.x = 2.15;
       av.armR.rotation.z = -0.25 - Math.sin(t * 6) * 0.2;
-      if (av.elbowR) av.elbowR.rotation.x = -0.65 + Math.sin(t * 6) * 0.25;
+      if (av.elbowR) av.elbowR.rotation.x = 0.65 + Math.sin(t * 6) * 0.25;
       av.armL.rotation.x = 0.05;
-      if (av.elbowL) av.elbowL.rotation.x = -0.18;
+      if (av.elbowL) av.elbowL.rotation.x = 0.18;
     }
   }
 
