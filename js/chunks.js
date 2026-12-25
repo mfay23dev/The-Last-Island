@@ -272,6 +272,15 @@
     if (t.d.hits >= 3) { cut(t.d); return 0; }
     return 3 - t.d.hits;
   }
+  function remoteHit(key) {
+    if (!key || chopped[key]) return;
+    hits[key] = (hits[key] || 0) + 1;
+  }
+  function remoteFell(key, x, z, s, px, pz) {
+    if (!key || chopped[key]) return;
+    if (!on) { chopped[key] = true; return; }
+    fell({ key: key, x: x, z: z, s: s || 1 }, px !== undefined ? px : x + 1, pz !== undefined ? pz : z);
+  }
 
   function animate(px, pz, dt) {
     var i, picks = 0;
@@ -377,5 +386,5 @@
     debris.length = 0; logs.length = 0; falling.length = 0;
   }
 
-  window.Chunks = { getChopped: getChopped, setChopped: setChopped, clearWorld: clearWorld, R: R, warp: warp, plaza: noGrass, mine: { x: MX, z: MINE_Z }, at: AT, tp: TP, target: target, hit: hit, enable: enable, disable: disable, update: update, spawn: spawn, height: height, slope: slope };
+  window.Chunks = { remoteHit: remoteHit, remoteFell: remoteFell, getChopped: getChopped, setChopped: setChopped, clearWorld: clearWorld, R: R, warp: warp, plaza: noGrass, mine: { x: MX, z: MINE_Z }, at: AT, tp: TP, target: target, hit: hit, enable: enable, disable: disable, update: update, spawn: spawn, height: height, slope: slope };
 })();
