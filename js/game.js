@@ -10,7 +10,7 @@
   var p = { x: 0, y: 0, z: 0, vy: 0, yaw: Math.PI, pitch: 0, swim: false, drop: 0 };
   var mv = { x: 0, y: 0 }, jump = false, dive = false, chop = false, cd = 0, kick = 0, inv = { log: 0, iron: 0, stone: 0, ammo: 0 }, running = false;
   var hp = 100, hitCd = 0, hurtT = 0, lastHurt = 0, dead = false, mineSeen = false, cine = null, intro = null, climax = null, ending = null, saveT = 0, stance = 0, camDrop = 0, actDown = false, actPress = false, lastAct = null;
-  var tool = 'hand', hadAxe = false, hadPick = false, mpTalk = null, mpMet = false;
+  var tool = 'hand', hadAxe = false, hadPick = false, hadHammer = false, mpTalk = null, mpMet = false;
   var grass, gc, gcx = 1e9, gcz = 1e9, gu = { value: 0 };
 
   // ---------- Rumput ----------
@@ -88,13 +88,14 @@
     var list = ['hand'];
     if (NPC.hasAxe()) list.push('axe');
     if (NPC.hasPick()) list.push('pick');
+    if (window.MpStory && MpStory.hasHammer && MpStory.hasHammer()) list.push('hammer');
     if (window.Shotgun && Shotgun.has()) list.push('shotgun');
     return list;
   }
   function updTool() {
     var list = unlockedTools();
     if (list.indexOf(tool) < 0) tool = 'hand';
-    var map = { hand: ['\u270B', 'Tangan'], axe: ['\uD83E\uDE93', 'Kapak'], pick: ['\u26CF\uFE0F', 'Beliung'], shotgun: ['\uD83D\uDD2B', 'Shotgun'] };
+    var map = { hand: ['\u270B', 'Tangan'], axe: ['\uD83E\uDE93', 'Kapak'], pick: ['\u26CF\uFE0F', 'Beliung'], hammer: ['\uD83D\uDD28', 'Palu'], shotgun: ['\uD83D\uDD2B', 'Shotgun'] };
     var d = map[tool];
     $('toolIcon').textContent = d[0];
     $('toolLbl').textContent = d[1];
@@ -103,7 +104,7 @@
     var list = unlockedTools();
     tool = list[(list.indexOf(tool) + 1) % list.length];
     updTool();
-    var names = { hand: 'Tangan kosong', axe: 'Kapak', pick: 'Beliung', shotgun: 'Shotgun' };
+    var names = { hand: 'Tangan kosong', axe: 'Kapak', pick: 'Beliung', hammer: 'Palu', shotgun: 'Shotgun' };
     note('Alat: ' + names[tool]);
   }
 
@@ -485,9 +486,10 @@
     var lim = Chunks.R * 1.15;
     if (rr > lim) { p.x *= lim / rr; p.z *= lim / rr; }
 
-    var hasAxe = NPC.hasAxe(), hasPick = NPC.hasPick();
+    var hasAxe = NPC.hasAxe(), hasPick = NPC.hasPick(), hasHammer = !!(window.MpStory && MpStory.hasHammer && MpStory.hasHammer());
     if (hasAxe && !hadAxe) { hadAxe = true; tool = 'axe'; updTool(); }
     if (hasPick && !hadPick) { hadPick = true; tool = 'pick'; updTool(); }
+    if (hasHammer && !hadHammer) { hadHammer = true; tool = 'hammer'; updTool(); }
     if (window.Shotgun && Shotgun.has() && !hadGun) { hadGun = true; tool = 'shotgun'; updTool(); }
 
     cd -= dt; hitCd -= dt; kick = Math.max(0, kick - dt * 0.5);
@@ -514,7 +516,7 @@
       : act === 'radio' ? ('\uD83D\uDCFB|' + (rd.station > 0 ? 'Ganti Lagu' : 'Nyalakan Radio'))
       : act === 'rock' ? (!hasPick ? '\u26D4|Butuh beliung' : tool === 'pick' ? '\u26CF\uFE0F|Gali Tanah' : '\u26CF\uFE0F|Pilih Beliung')
       : act === 'chop' ? (!hasAxe ? '\u26D4|Butuh kapak' : tool === 'axe' ? '\uD83E\uDE93|' + (tg.kind === 'tree' ? 'Tebang ' : 'Potong ') + tg.left : '\uD83E\uDE93|Pilih Kapak')
-      : (tool === 'shotgun' ? '\uD83D\uDD2B|Tembak' : tool === 'axe' ? '\uD83E\uDE93|Pukul' : tool === 'pick' ? '\u26CF\uFE0F|Pukul' : '\uD83D\uDC4A|Action');
+      : (tool === 'shotgun' ? '\uD83D\uDD2B|Tembak' : tool === 'axe' ? '\uD83E\uDE93|Pukul' : tool === 'pick' ? '\u26CF\uFE0F|Pukul' : tool === 'hammer' ? '\uD83D\uDD28|Pukul' : '\uD83D\uDC4A|Action');
     if (al !== lastAct) {
       lastAct = al;
       var pr = al.split('|');
@@ -570,7 +572,7 @@
     else if (act === 'hit' && actDown && hitCd <= 0 && !p.swim && !dead) {
       hitCd = 0.55; kick = 0.1; axeS = 1;
       var kbZ = Zombies.kills();
-      Zombies.hit(p.x, p.z, p.yaw, tool === 'axe' ? 34 : tool === 'pick' ? 28 : 18);
+      Zombies.hit(p.x, p.z, p.yaw, tool === 'axe' ? 34 : tool === 'pick' ? 28 : tool === 'hammer' ? 26 : 18);
       if (window.Net && Net.active()) {
         Net.sendEvent({ t: 'swing', fromRole: Net.role() });
         var kdZ = Zombies.kills() - kbZ;
@@ -658,7 +660,7 @@
     if (isMulti && Net.role() === 'p3' && NPC.giveAxe) NPC.giveAxe();
     if (NPC.resetSharedWood) NPC.resetSharedWood();
     if (window.Shotgun) Shotgun.reset();
-    hadAxe = NPC.hasAxe(); hadPick = NPC.hasPick(); hadGun = false;
+    hadAxe = NPC.hasAxe(); hadPick = NPC.hasPick(); hadHammer = !!(window.MpStory && MpStory.hasHammer && MpStory.hasHammer()); hadGun = false;
     tool = (sv && sv.tool) ? sv.tool : (hadPick ? 'pick' : hadAxe ? 'axe' : 'hand');
     updTool();
     if (window.Forge) { if (isMulti && Net.role() === 'p2') Forge.reset(); else Forge.syncPick(NPC.hasPick()); }
@@ -739,8 +741,19 @@
   $('btnMenuToggle').addEventListener('click', function () { $('hudMenuDrop').hidden = !$('hudMenuDrop').hidden; });
   $('btnExit').addEventListener('click', function () { $('hudMenuDrop').hidden = true; stop(); });
   Settings.onChange(function (k) { if (k === 'quality' && grass) buildGrass(); });
-  // ---------- Kapak & Beliung di layar + pesan singkat + penghubung NPC ----------
-  var axeVM = null, pickVM = null, axeS = 0, noteT = 0;
+  // ---------- Kapak, Beliung & Palu di layar + pesan singkat + penghubung NPC ----------
+  var axeVM = null, pickVM = null, hammerVM = null, axeS = 0, noteT = 0;
+  function makeHammerVM() {
+    var g = new THREE.Group();
+    function bp(w, h, d, x, y, z, col) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
+      m.position.set(x, y, z); m.material.depthTest = false; m.renderOrder = 999; g.add(m); return m;
+    }
+    bp(0.045, 0.56, 0.045, 0, 0.2, 0, 0x7a5230);
+    bp(0.28, 0.14, 0.14, 0, 0.48, 0, 0x8a9096);
+    bp(0.29, 0.02, 0.15, 0, 0.55, 0, 0x5a5f64);
+    return g;
+  }
   function updInv() { $('inv').textContent = 'Gelondong: ' + inv.log + (inv.iron ? '  Seng: ' + inv.iron : '') + (inv.stone ? '  Batu: ' + inv.stone : '') + (inv.ammo ? '  Peluru: ' + inv.ammo : ''); }
   function note(msg) {
     var n = $('note'); n.textContent = msg; n.style.opacity = 1;
@@ -758,13 +771,19 @@
       pickVM.children.forEach(function (m) { m.material.depthTest = false; m.renderOrder = 999; });
       W.camera.add(pickVM);
     }
+    if (!hammerVM) {
+      hammerVM = makeHammerVM();
+      W.camera.add(hammerVM);
+    }
     var base = !intro && !cine && !dead && !climax && !ending && !(window.Forge && Forge.busy && Forge.busy());
     axeVM.visible = base && tool === 'axe' && NPC.hasAxe();
     pickVM.visible = base && tool === 'pick' && NPC.hasPick();
+    hammerVM.visible = base && tool === 'hammer' && !!(window.MpStory && MpStory.hasHammer && MpStory.hasHammer());
     axeS = Math.max(0, axeS - dt * 3.2);
     var s = Math.sin(axeS * Math.PI);
     axeVM.position.set(0.34, -0.42, -0.62 - s * 0.12); axeVM.rotation.set(-0.15 - s * 1.35, -0.5, -0.32);
     pickVM.position.set(0.34, -0.42, -0.62 - s * 0.12); pickVM.rotation.set(-0.15 - s * 1.35, -0.5, -0.32);
+    hammerVM.position.set(0.34, -0.42, -0.62 - s * 0.12); hammerVM.rotation.set(-0.15 - s * 1.35, -0.5, -0.32);
   }
   NPC.init({
     logs: function () { return inv.log; },
