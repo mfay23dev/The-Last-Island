@@ -192,6 +192,7 @@
         ST.doorOpen = true;
         syncDoor();
         closeDoorGame();
+        if (window.Net && Net.active()) Net.sendEvent({ t: 'doorOpen', fromName: Net.myName() });
         if (window.Sfx) { Sfx.tone(110, 40, 0.3, 0.25, 'sawtooth'); }
         ctx.note('Pintu bengkel terbuka! Masuk dan ambil 2 lembar seng.');
       }
@@ -507,6 +508,10 @@
 
   var NEED = 5, sharedLogs = 0, canTalkFlag = false;
   function isMp() { return !!(window.Net && Net.active()); }
+  function emitStage(s) {
+    ST.stage = s;
+    if (isMp() && window.Net) Net.sendEvent({ t: 'stage', stage: s, fromName: Net.myName() });
+  }
   function needNow() { return isMp() ? 15 : NEED; }
   function logsNow() { return isMp() ? sharedLogs : (ctx ? ctx.logs() : 0); }
 
@@ -558,14 +563,14 @@
   function questOption() {
     var s = ST.stage;
     if (s === 0) return { t: 'Ada yang bisa kubantu?', f: function () {
-      offer(['Kau lihat dermaga itu? Perahu kecil di sana sudah hampir lapuk.', 'Aku ingin membangun yang baru. Bawakan aku ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama seluruh tim di server!' : '. Tebang pohon pakai kapakmu, lalu potong batangnya.')], function () { ST.stage = 1; }, 'Misi baru: Kumpulkan ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama!' : '')); } };
+      offer(['Kau lihat dermaga itu? Perahu kecil di sana sudah hampir lapuk.', 'Aku ingin membangun yang baru. Bawakan aku ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama seluruh tim di server!' : '. Tebang pohon pakai kapakmu, lalu potong batangnya.')], function () { emitStage(1); }, 'Misi baru: Kumpulkan ' + needNow() + ' gelondong kayu' + (isMp() ? ' bersama!' : '')); } };
     if (s === 1) return logsNow() >= needNow()
       ? { t: 'Serahkan ' + needNow() + ' gelondong kayu', f: function () { if (isMp()) { if (window.Net) Net.sendEvent({ t: 'q1done' }); } else { ctx.takeLogs(needNow()); } ST.stage = 2; sharedLogs = 0; reward(['Kayu yang bagus! Cukup untuk lunas perahu.'], hub); } }
       : { t: 'Soal kayu tadi...', f: function () { say([(isMp() ? 'Tim kalian baru mengumpulkan ' : 'Kau baru punya ') + logsNow() + ' dari ' + needNow() + ' gelondong. Tebang pohon, lalu potong batangnya jadi gelondong.'], hub); } };
     if (s === 2) return { t: 'Ada tugas lain?', f: function () {
-      offer(['Kampung di barat dipenuhi mereka. Selama mereka berkeliaran, kita tidak bisa lewat.', 'Habisi 5 zombie. Pukul sampai jatuh, jangan biarkan mereka mengepungmu.'], function () { ST.stage = 3; ST.kills = 0; lastKills = Zombies.kills(); }, 'Misi baru: Habisi 5 zombie'); } };
+      offer(['Kampung di barat dipenuhi mereka. Selama mereka berkeliaran, kita tidak bisa lewat.', 'Habisi 5 zombie. Pukul sampai jatuh, jangan biarkan mereka mengepungmu.'], function () { ST.kills = 0; lastKills = Zombies.kills(); emitStage(3); }, 'Misi baru: Habisi 5 zombie'); } };
     if (s === 3) return ST.kills >= 5
-      ? { t: 'Zombie sudah kubereskan', f: function () { ST.stage = 4; reward(['Kau lebih kuat dari kelihatannya, Nak.'], hub); } }
+      ? { t: 'Zombie sudah kubereskan', f: function () { emitStage(4); reward(['Kau lebih kuat dari kelihatannya, Nak.'], hub); } }
       : { t: 'Soal zombie tadi...', f: function () { say(['Baru ' + ST.kills + ' dari 5. Hati-hati, jangan sampai nyawamu habis.'], hub); } };
     if (s === 4) return { t: 'Ada tugas lain?', f: function () {
       offer([
@@ -573,7 +578,7 @@
         'Mulut gua itu tertutup timbunan tanah longsor. Kau butuh beliung untuk menggalinya.',
         'Pergilah ke bengkel tua dekat bianglala di kota. Pintunya macet—dobrak sekuat tenaga!',
         'Di dalam, ambil 2 lembar seng di antara ban dan knalpot bekas. Ambil juga kotak obat (hijau) atau peluru (biru) di kota kalau ketemu! Ini 2 kayu dari persediaanku.'
-      ], function () { ST.stage = 5; ctx.add('log', 2); }, 'Misi baru: Cari 2 Lembar Seng di bengkel dekat bianglala (+2 Kayu)'); } };
+      ], function () { emitStage(5); ctx.add('log', 2); }, 'Misi baru: Cari 2 Lembar Seng di bengkel dekat bianglala (+2 Kayu)'); } };
     if (s === 5) return ST.pick
       ? { t: 'Beliungnya sudah jadi, Kek', f: function () {
         say([
@@ -581,7 +586,7 @@
           'Tunggu sebentar... aku harus mencari senjata lamaku di dalam kotak kuno di belakangku.',
           'Ketemu! Shotgun tua ini sudah lama kusimpan. Ayo ikuti aku!'
         ], function () {
-          ST.stage = 6; ST.shotgun = true; searching = false; exitStep = 0; waitNoted = false;
+          emitStage(6); ST.shotgun = true; searching = false; exitStep = 0; waitNoted = false;
           ctx.note('Kakek mengambil shotgun dari kotak kuno! Ikuti Kakek keluar lewat pintu.');
           close();
         }, function (i) {
@@ -600,7 +605,7 @@
   }
 
   function talk() {
-    if (kakekHidden) return;
+    if (kakekHidden && !isMp()) return;
     if (talking) return;
     if (!ST.met) { greeting(); return; }
     open(); hub();
@@ -608,7 +613,7 @@
 
   function trackText() {
     var s = ST.stage, n;
-    if (s === 0 && ST.met) return 'Misi: Bicara dengan Kakek untuk misi ' + (isMp() ? 'bersama (' + needNow() + ' kayu)' : 'pertama');
+    if (s === 0 && ST.met) return (isMp() && Net.role() === 'p3') ? 'Misi: Berikan misi kayu pertama (' + needNow() + ' kayu) ke teman!' : ('Misi: Bicara dengan Kakek untuk misi ' + (isMp() ? 'bersama (' + needNow() + ' kayu)' : 'pertama'));
     if (s === 1) { var nd = needNow(); n = Math.min(logsNow(), nd); return 'Misi: Kumpulkan ' + nd + ' gelondong kayu' + (isMp() ? ' bersama' : '') + ' (' + n + '/' + nd + ')' + (n >= nd ? ' - temui Kakek' : ''); }
     if (s === 3) { n = Math.min(ST.kills, 5); return 'Misi: Habisi 5 zombie (' + n + '/5)' + (n >= 5 ? ' - temui Kakek' : ''); }
     if (s === 5) {
@@ -667,7 +672,17 @@
         lo.mark.position.y = lo.baseY + Math.sin(t * 2.8 + li) * 0.2;
       }
     }
-    if (kakekHidden) return;
+    if (kakekHidden) {
+      var kkH = Zombies.kills();
+      if (ST.stage === 3) {
+        var kdH = Math.max(0, kkH - lastKills);
+        if (kdH > 0) ST.kills += kdH;
+      }
+      lastKills = kkH;
+      var ttH = trackText();
+      if (ttH !== lastTrack) { lastTrack = ttH; $('quest').textContent = ttH; $('quest').style.display = ttH ? 'block' : 'none'; }
+      return;
+    }
     var dx = KX - p.x, dz = KZ - p.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d < 0.75 && d > 0.001) { p.x = KX - dx / d * 0.75; p.z = KZ - dz / d * 0.75; }
 
@@ -820,6 +835,23 @@
     lootTarget: lootTarget, takeLoot: takeLoot,
     completeEnding: function () { ST.stage = 9; ST.shotgun = false; climaxFired = false; searching = false; var hp = homePos(); KX = hp.x; KZ = hp.z; KY = hp.y; if (K) K.root.position.set(KX, KY, KZ); },
     applySharedLog: function (n) { sharedLogs = Math.min(999, sharedLogs + (n || 1)); },
+    addSharedKill: function (n) { if (ST.stage === 3) ST.kills += (n || 1); },
+    setStage: function (s) {
+      if (s > ST.stage) {
+        ST.stage = s;
+        if (s === 3) { ST.kills = 0; lastKills = Zombies.kills(); }
+        lastTrack = null;
+      }
+    },
+    syncDoorOpen: function () { ST.doorOpen = true; syncDoor(); },
+    syncMetAndAxe: function () {
+      ST.met = true;
+      var had = ST.axe;
+      ST.axe = true;
+      if (!had && ctx && ctx.note) ctx.note('Kamu mendapat Kapak!');
+      lastTrack = null;
+    },
+    giveAxe: function () { ST.axe = true; ST.met = true; lastTrack = null; },
     applyQ1Done: function () { if (ST.stage < 2) ST.stage = 2; sharedLogs = 0; },
     resetSharedWood: function () { sharedLogs = 0; },
     sharedLogs: function () { return sharedLogs; },
