@@ -577,7 +577,7 @@
       legL: m.legL, kneeL: m.kneeL,
       legR: m.legR, kneeR: m.kneeR,
       headGrp: m.headGrp,
-      tx: 0, ty: 0, tz: 0, tyaw: 0, stance: 0, role: role, phase: 0
+      tx: 0, ty: 0, tz: 0, tyaw: 0, stance: 0, role: role, phase: 0, swingT: 0
     };
     return avatars[id];
   }
@@ -654,9 +654,16 @@
       if (a.kneeR) a.kneeR.rotation.x = -Math.max(0, Math.sin(a.phase + Math.PI - 0.6)) * 0.72 * moving - cBend;
 
       a.armL.rotation.x = -swing * 0.82;
-      a.armR.rotation.x = swing * 0.82;
+      if (a.swingT > 0) {
+        a.swingT = Math.max(0, a.swingT - dt);
+        var swAmt = Math.sin((1 - a.swingT / 0.42) * Math.PI);
+        a.armR.rotation.x = 0.5 + swAmt * 1.45;
+        if (a.elbowR) a.elbowR.rotation.x = 0.35 + swAmt * 0.55;
+      } else {
+        a.armR.rotation.x = swing * 0.82;
+        if (a.elbowR) a.elbowR.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase + Math.PI)) * 0.42 * moving;
+      }
       if (a.elbowL) a.elbowL.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase)) * 0.42 * moving;
-      if (a.elbowR) a.elbowR.rotation.x = 0.18 + Math.max(0, Math.sin(a.phase + Math.PI)) * 0.42 * moving;
 
       // Gerak napas halus & postur pinggang/jongkok/tiarap (sepatu & badan tetap di atas permukaan!)
       var crouch = a.stance === 2 ? 0.08 : a.stance === 1 ? -0.06 : 0;
@@ -733,6 +740,18 @@
     hasRole: hasRole,
     getName: getName,
     rolePos: rolePos,
+    myId: function () { return myId; },
+    playSwing: function (idOrRole) {
+      if (!idOrRole) return;
+      var a = avatars[idOrRole];
+      if (!a) {
+        var ids = Object.keys(avatars);
+        for (var i = 0; i < ids.length; i++) {
+          if (avatars[ids[i]].role === idOrRole) { a = avatars[ids[i]]; break; }
+        }
+      }
+      if (a) a.swingT = 0.42;
+    },
     collidePlayer: function (p) {
       if (!inGame || !p) return;
       var ids = Object.keys(avatars), minR = 0.68;
