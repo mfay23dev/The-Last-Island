@@ -498,11 +498,14 @@
         rd = (!p.swim && window.Radio) ? Radio.target(p.x, p.z, p.yaw) : null,
         lt = (!p.swim && NPC.lootTarget) ? NPC.lootTarget(p.x, p.z, p.yaw) : null,
         dr = (!p.swim && NPC.doorTarget) ? NPC.doorTarget(p.x, p.z, p.yaw) : false,
+        isMpP3 = !!(window.Net && Net.active() && Net.role() === 'p3'),
         p3t = (window.Net && Net.active() && Net.role() !== 'p3' && Net.hasRole('p3')) ? Net.rolePos('p3') : null,
         p3Dist = p3t ? Math.hypot(p3t.x - p.x, p3t.z - p.z) : 999,
         nearP3 = !!(p3t && p3Dist < 4.5 && Math.abs(p.y - 1.7 - p3t.y) < 1.8),
+        otPos = isMpP3 ? (Net.rolePos('mc') || Net.rolePos('p2')) : null,
+        nearOtherAsP3 = !!(isMpP3 && otPos && Math.hypot(otPos.x - p.x, otPos.z - p.z) < 4.5 && Math.abs(p.y - 1.7 - otPos.y) < 1.8),
         canFishNow = !!(window.Fishing && Fishing.canFish(p)),
-        act = (NPC.canTalk() || nearP3) ? 'talk' : (canFishNow ? 'fish' : (dr ? 'door' : (lt ? 'loot' : (fg ? 'forge' : (rd ? 'radio' : (rk ? 'rock' : (tg ? 'chop' : 'hit')))))));
+        act = (NPC.canTalk() || nearP3 || nearOtherAsP3) ? 'talk' : (canFishNow ? 'fish' : (dr ? 'door' : (lt ? 'loot' : (fg ? 'forge' : (rd ? 'radio' : (rk ? 'rock' : (tg ? 'chop' : 'hit')))))));
     var al = act === 'talk' ? '\uD83D\uDCAC|Bicara'
       : act === 'fish' ? '\uD83C\uDFA3|Memancing'
       : act === 'door' ? '\uD83D\uDEAA|Buka Pintu'
@@ -530,8 +533,10 @@
       startMpTalk();
     }
     if (act === 'talk' && actPress) {
-      if (nearP3 && window.Net && Net.active()) startMpTalk();
-      else NPC.talk();
+      if ((nearP3 || nearOtherAsP3) && window.Net && Net.active()) {
+        if (!mpMet) startMpTalk();
+        else NPC.talk();
+      } else NPC.talk();
     }
     else if (act === 'fish' && actPress && window.Fishing) Fishing.open();
     else if (act === 'door' && actPress) NPC.openDoor();
@@ -541,13 +546,22 @@
     else if (act === 'rock' && actDown && cd <= 0) {
       if (!hasPick) note('Tanah ini terlalu padat. Kamu butuh beliung. Temui Kakek.');
       else if (tool !== 'pick') note('Ganti alat ke Beliung dengan tombol Tool!');
-      else { Rocks.hit(rk); kick = 0.09; axeS = 1; }
+      else { Rocks.hit(rk); kick = 0.09; axeS = 1; if (window.Net && Net.active()) Net.sendEvent({ t: 'swing', fromRole: Net.role() }); }
       cd = 0.5;
     }
     else if (act === 'chop' && actDown && cd <= 0) {
       if (!hasAxe) note('Kamu butuh kapak. Temui Kakek di rumah.');
       else if (tool !== 'axe') note('Ganti alat ke Kapak dengan tombol Tool!');
-      else { Chunks.hit(tg, p.x, p.z); kick = 0.07; axeS = 1; }
+      else {
+        var leftT = Chunks.hit(tg, p.x, p.z);
+        kick = 0.07; axeS = 1;
+        if (window.Net && Net.active()) {
+          Net.sendEvent({ t: 'swing', fromRole: Net.role() });
+          if (tg.kind === 'tree') {
+            Net.sendEvent({ t: 'treeHit', key: tg.key, x: tg.x, z: tg.z, s: tg.s, px: p.x, pz: p.z, fell: leftT === 0 });
+          }
+        }
+      }
       cd = 0.45;
     }
     else if (act === 'hit' && tool === 'shotgun' && window.Shotgun && Shotgun.has() && !p.swim && !dead) {
@@ -555,7 +569,13 @@
     }
     else if (act === 'hit' && actDown && hitCd <= 0 && !p.swim && !dead) {
       hitCd = 0.55; kick = 0.1; axeS = 1;
+      var kbZ = Zombies.kills();
       Zombies.hit(p.x, p.z, p.yaw, tool === 'axe' ? 34 : tool === 'pick' ? 28 : 18);
+      if (window.Net && Net.active()) {
+        Net.sendEvent({ t: 'swing', fromRole: Net.role() });
+        var kdZ = Zombies.kills() - kbZ;
+        if (kdZ > 0) Net.sendEvent({ t: 'zkill', n: kdZ, fromName: Net.myName() });
+      }
     }
     actPress = false;
     $('btnSit').hidden = $('btnProne').hidden = p.swim || dead;
@@ -635,6 +655,7 @@
     if (window.Radio) Radio.show(true);
     if (NPC.setHiddenKakek) NPC.setHiddenKakek(isMulti && Net.hasRole('p3'));
     if (sv) NPC.load(sv.npc, sv.npc === undefined); else NPC.reset();
+    if (isMulti && Net.role() === 'p3' && NPC.giveAxe) NPC.giveAxe();
     if (NPC.resetSharedWood) NPC.resetSharedWood();
     if (window.Shotgun) Shotgun.reset();
     hadAxe = NPC.hasAxe(); hadPick = NPC.hasPick(); hadGun = false;
@@ -774,7 +795,7 @@
     Net.sendEvent({ t: 'talkStart', fromRole: Net.role(), mcName: mcName, p2Name: p2Name });
   }
   if (window.Net && Net.onEvent) {
-    Net.onEvent(function (ev) {
+    Net.onEvent(function (ev, fromId) {
       if (!ev || !ev.t) return;
       if (ev.t === 'wood') {
         if (NPC.applySharedLog) NPC.applySharedLog(ev.n || 1);
@@ -839,6 +860,25 @@
         if (mpTalk.show) mpTalk.show();
       } else if (ev.t === 'talkEnd') {
         closeMpTalk(false);
+        if (NPC.syncMetAndAxe) NPC.syncMetAndAxe();
+        if (NPC.hasAxe() && !hadAxe) { hadAxe = true; tool = 'axe'; updTool(); }
+      } else if (ev.t === 'swing') {
+        if (fromId !== (Net.myId ? Net.myId() : '') && Net.playSwing) Net.playSwing(fromId || ev.fromRole);
+      } else if (ev.t === 'treeHit') {
+        if (fromId !== (Net.myId ? Net.myId() : '')) {
+          if (ev.fell && Chunks.remoteFell) Chunks.remoteFell(ev.key, ev.x, ev.z, ev.s, ev.px, ev.pz);
+          else if (Chunks.remoteHit) Chunks.remoteHit(ev.key);
+        }
+      } else if (ev.t === 'zkill') {
+        if (fromId !== (Net.myId ? Net.myId() : '') && NPC.addSharedKill) NPC.addSharedKill(ev.n || 1);
+      } else if (ev.t === 'stage') {
+        if (fromId !== (Net.myId ? Net.myId() : '') && NPC.setStage) {
+          NPC.setStage(ev.stage);
+          note('Misi tim diperbarui!');
+        }
+      } else if (ev.t === 'doorOpen') {
+        if (NPC.syncDoorOpen) NPC.syncDoorOpen();
+        if (fromId !== (Net.myId ? Net.myId() : '')) note((ev.fromName || 'Teman') + ' sudah membuka pintu bengkel di kota!');
       } else if (ev.t === 'hammer') {
         note((ev.name || 'Si Terdampar') + ' berhasil membuat Palu dari 1 seng!');
       } else if (ev.t === 'ending' && window.MpStory) {
