@@ -53,6 +53,7 @@
     0, 0, 0, 1
   );
   var lookTmp = new THREE.Vector3(), targetTmp = new THREE.Vector3(), upTmp = new THREE.Vector3();
+  var reflClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.08);
 
   // ---------- Procedural PMREM Environment Map (offline-safe PBR reflections) ----------
   function buildEnvMap(moodKey) {
@@ -243,7 +244,7 @@
         uFogNear: { value: 40 },
         uFogFar: { value: 480 },
         uTime: { value: 0 },
-        uReflStrength: { value: 0.72 }
+        uReflStrength: { value: 0.42 }
       },
       vertexShader: [
         'uniform mat4 uTexMatrix;',
@@ -277,17 +278,17 @@
         '  // Micro-ripple normal perturbation untuk pantulan air yang hidup',
         '  float r1 = sin(vWorldPos.x * 0.48 + uTime * 1.9) * cos(vWorldPos.z * 0.44 - uTime * 1.5);',
         '  float r2 = sin((vWorldPos.x + vWorldPos.z) * 0.28 - uTime * 1.2);',
-        '  N = normalize(N + vec3(r1 * 0.08 + r2 * 0.05, 0.0, r1 * 0.06 - r2 * 0.06));',
+        '  N = normalize(N + vec3(r1 * 0.11 + r2 * 0.06, 0.0, r1 * 0.08 - r2 * 0.07));',
         '  vec3 V = normalize(cameraPosition - vWorldPos);',
         '  float ndv = clamp(dot(N, V), 0.0, 1.0);',
         '  // Schlick Fresnel (F0 air = 0.02)',
         '  float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 4.0);',
         '  vec2 uv = vReflUv.xy / max(0.0001, vReflUv.w);',
-        '  uv.x = clamp(uv.x + N.x * 0.045, 0.002, 0.998);',
-        '  uv.y = clamp(uv.y + N.z * 0.045, 0.002, 0.998);',
+        '  uv.x = clamp(uv.x + N.x * 0.065, 0.002, 0.998);',
+        '  uv.y = clamp(uv.y + N.z * 0.065, 0.002, 0.998);',
         '  vec3 reflCol = texture2D(tRefl, uv).rgb;',
-        '  vec3 baseCol = mix(uDeep, uShallow, clamp(0.28 + 0.72 * ndv, 0.0, 1.0));',
-        '  vec3 col = mix(baseCol, reflCol, clamp(fresnel * uReflStrength + 0.12, 0.0, 0.9));',
+        '  vec3 baseCol = mix(uDeep, uShallow, clamp(0.32 + 0.68 * ndv, 0.0, 1.0));',
+        '  vec3 col = mix(baseCol, reflCol, clamp(fresnel * uReflStrength + 0.06, 0.0, 0.62));',
         '  // GGX-inspired sun specular highlight',
         '  vec3 H = normalize(uSunDir + V);',
         '  float ndh = max(dot(N, H), 0.0);',
@@ -525,7 +526,7 @@
       waterReflMat.uniforms.uFogCol.value.set(underwater ? 0x0b5a7a : m.fog);
       waterReflMat.uniforms.uFogNear.value = fogN;
       waterReflMat.uniforms.uFogFar.value = fogF;
-      waterReflMat.uniforms.uReflStrength.value = key === 'mendung' ? 0.58 : key === 'senja' ? 0.78 : 0.72;
+      waterReflMat.uniforms.uReflStrength.value = key === 'mendung' ? 0.36 : key === 'senja' ? 0.54 : 0.42;
     }
   }
 
@@ -576,16 +577,29 @@
     reflMat4.copy(clipBiasMat).multiply(reflectCam.projectionMatrix).multiply(reflectCam.matrixWorldInverse);
     waterReflMat.uniforms.uTexMatrix.value.copy(reflMat4);
 
+    // Sembunyikan alat di tangan (kapak/beliung/palu/shotgun) agar TIDAK ikut terpantul di air
+    var camKids = camera.children, savedVis = [];
+    for (var ck = 0; ck < camKids.length; ck++) {
+      savedVis.push(camKids[ck].visible);
+      camKids[ck].visible = false;
+    }
     var prevTarget = renderer.getRenderTarget();
     var prevShadow = renderer.shadowMap.autoUpdate;
+    var prevClips = renderer.clippingPlanes;
     renderer.shadowMap.autoUpdate = false;
+    // Clipping plane di permukaan laut y=0 agar objek bawah air tidak terpantul terbalik
+    renderer.clippingPlanes = [reflClipPlane];
     water.visible = false;
     renderer.setRenderTarget(reflRT);
     renderer.clear();
     renderer.render(scene, reflectCam);
     water.visible = true;
+    renderer.clippingPlanes = prevClips;
     renderer.setRenderTarget(prevTarget);
     renderer.shadowMap.autoUpdate = prevShadow;
+    for (var ck2 = 0; ck2 < camKids.length; ck2++) {
+      camKids[ck2].visible = savedVis[ck2];
+    }
   }
 
   window.addEventListener('resize', resize);
