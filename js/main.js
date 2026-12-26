@@ -8,30 +8,26 @@
     ultra:  { seg: 180, trees: 1600, pr: 1.75, far: 540, wSeg: 96,  shadow: true,  shSize: 2048, pbr: true,  refl: 512, reflEvery: 1, treeSeg: 12 }
   };
   var M = {
-    siang:   { sky: 0x8ed6ff, fog: 0xbfe6ff, sun: 0xfff2d0, sunI: 2.8, amb: 0xcfe8ff, ambI: 0.72, hemiSky: 0x9cd8ff, hemiGnd: 0x5c7544, hemiI: 0.85, water: 0x1e8cb5, deep: 0x0b3f5e, exp: 1.05 },
-    senja:   { sky: 0x4a3f5c, fog: 0x8a6f7a, sun: 0xff9a5a, sunI: 2.4, amb: 0x8a7a9a, ambI: 0.52, hemiSky: 0xffb38a, hemiGnd: 0x3b2f3d, hemiI: 0.65, water: 0x26526d, deep: 0x10253a, exp: 1.08 },
-    mendung: { sky: 0x7d8790, fog: 0x98a2a8, sun: 0xdfe6ea, sunI: 1.1, amb: 0xb8c4cc, ambI: 0.95, hemiSky: 0xbcc7ce, hemiGnd: 0x4d544f, hemiI: 0.88, water: 0x355c68, deep: 0x192d35, fogK: 0.75, exp: 1.0 }
+    siang:   { sky: 0x8ed6ff, fog: 0xbfe6ff, sun: 0xfff2d0, sunI: 1.0,  amb: 0xcfe8ff, ambI: 0.65, water: 0x2aa6c9, deep: 0x0e4d6e },
+    senja:   { sky: 0x4a3f5c, fog: 0x8a6f7a, sun: 0xff9a5a, sunI: 0.85, amb: 0x8a7a9a, ambI: 0.5,  water: 0x2d5a73, deep: 0x10253a },
+    mendung: { sky: 0x7d8790, fog: 0x98a2a8, sun: 0xdfe6ea, sunI: 0.35, amb: 0xb8c4cc, ambI: 0.85, water: 0x3b6470, deep: 0x192d35, fogK: 0.75 }
   };
 
   var canvas = document.getElementById('scene');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-  // PBR Fisikal: ACES Filmic tone mapping & output sRGB
-  renderer.physicallyCorrectLights = true;
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // Pencahayaan klasik tajam & warna solid (tanpa tone mapping pucat)
+  renderer.physicallyCorrectLights = false;
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(60, 1, 0.5, 600);
 
-  // Pencahayaan fisikal: Directional Sun + Ambient + Hemisphere sky/ground bounce + CineLight
-  var sun = new THREE.DirectionalLight(0xfff2d0, 2.8);
+  var sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.position.set(-80, 60, 40);
-  var amb = new THREE.AmbientLight(0xcfe8ff, 0.72);
-  var hemi = new THREE.HemisphereLight(0x9cd8ff, 0x5c7544, 0.85);
+  var amb = new THREE.AmbientLight(0xffffff, 0.6);
   var cineLight = new THREE.PointLight(0xfff0cc, 0, 14, 2);
-  scene.add(sun, amb, hemi, sun.target, cineLight);
+  scene.add(sun, amb, sun.target, cineLight);
 
   // Soft Shadows setup
   sun.shadow.mapSize.set(2048, 2048);
@@ -46,7 +42,7 @@
   var SUN_DIR = new THREE.Vector3(-80, 60, 40).normalize();
   var terrain, leaves, trunks, water, waterBase, waterStep = 500 / 64, waterPbrMat = null, waterReflMat = null;
   var prMax = 1, prCur = 1, menuMode = true, underwater = false, interior = false, treeGrid = {}, fogFar = 0, menuObjs = true;
-  var shadowsOn = false, skyOn = false, curShSize = 0, envMap = null, pmrem = null, envMood = '';
+  var shadowsOn = false, skyOn = false, curShSize = 0;
 
   // Planar Reflection state
   var reflRT = null, reflRes = 0, reflectCam = new THREE.PerspectiveCamera(60, 1, 0.5, 1800);
@@ -97,7 +93,7 @@
     if (envMap && envMap.dispose) envMap.dispose();
     envMap = nextEnv;
     envMood = moodKey;
-    if (Q[Settings.data.quality].pbr && !interior && !underwater) scene.environment = envMap;
+    scene.environment = null;
   }
 
   // ---------- Tinggi pulau: bentuk bulat + gundukan halus ----------
@@ -499,8 +495,7 @@
     var m = M[key] || M.siang;
     var q = Q[Settings.data.quality];
     skyUpdate();
-    renderer.toneMappingExposure = m.exp || 1.05;
-    if (envMood !== key) buildEnvMap(key);
+    scene.environment = null;
 
     var fogN = 40 * (m.fogK || 1);
     var fogF = (fogFar || q.far) * (m.fogK || 1);
@@ -508,24 +503,19 @@
     if (interior) {
       scene.background = new THREE.Color(0x040506);
       scene.fog = new THREE.Fog(0x040506, 1, 38);
-      scene.environment = null;
       sun.intensity = 0;
-      amb.color.set(0x8892a0); amb.intensity = 0.35;
-      hemi.intensity = 0.12;
+      amb.color.set(0x8892a0); amb.intensity = 0.3;
       return;
     }
     if (underwater) {
       scene.background = new THREE.Color(0x0b5a7a);
       scene.fog = new THREE.Fog(0x0b5a7a, 0.5, 32);
-      scene.environment = null;
     } else {
       scene.background = new THREE.Color(m.sky);
       scene.fog = new THREE.Fog(m.fog, fogN, fogF);
-      scene.environment = (q.pbr && envMap) ? envMap : null;
     }
     sun.color.set(m.sun); sun.intensity = m.sunI;
     amb.color.set(m.amb); amb.intensity = m.ambI;
-    hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGnd); hemi.intensity = m.hemiI;
 
     if (waterPbrMat) waterPbrMat.color.set(m.water);
     if (waterReflMat) {
