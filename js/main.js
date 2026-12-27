@@ -1,4 +1,3 @@
-```javascript
 // Scene latar menu & engine grafis utama:
 // Subdivision Surface, PBR Materials (tekstur prosedural asli), Texture Splatting,
 // Crepuscular Rays / Volumetric Light, Planar Reflection Air, Soft Shadows, Particle System (FX)
