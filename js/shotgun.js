@@ -301,6 +301,14 @@
     var fx = -Math.sin(p.yaw || 0) * cp;
     var fy = sp;
     var fz = -Math.cos(p.yaw || 0) * cp;
+    // Efek partikel api moncong & asap tembakan shotgun
+    if (W && W.fx && W.fx.muzzleFlash) {
+      var eyeY = (p.y || 1.6) - (p.drop || 0) - 0.12;
+      W.fx.muzzleFlash(
+        { x: p.x + fx * 0.95, y: eyeY + fy * 0.95, z: p.z + fz * 0.95 },
+        { x: fx, y: fy, z: fz }
+      );
+    }
 
     // 7 butir pellet dengan spread (lebih rapat saat membidik!)
     var hitCount = 0;
@@ -332,6 +340,9 @@
             z.fall = 0;
             z.t = 12;
             if (Zombies.countKill) Zombies.countKill();
+          }
+          if (W && W.fx && W.fx.hit) {
+            W.fx.hit({ x: z.x, y: (z.y || 0) + 1.05, z: z.z }, 'blood');
           }
           hitCount++;
         }
