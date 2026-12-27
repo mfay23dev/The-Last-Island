@@ -1,4 +1,3 @@
-```javascript
 // Pulau besar: bagian utara diperkecil, rumah -> kota 700 m, kota -> tepi tambang 500 m
 (function () {
   var W = window.World, R = 2000, ZN = 420, CS = 64, SEG = 24;
