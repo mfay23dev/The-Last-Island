@@ -548,7 +548,15 @@
     else if (act === 'rock' && actDown && cd <= 0) {
       if (!hasPick) note('Tanah ini terlalu padat. Kamu butuh beliung. Temui Kakek.');
       else if (tool !== 'pick') note('Ganti alat ke Beliung dengan tombol Tool!');
-      else { Rocks.hit(rk); kick = 0.09; axeS = 1; if (window.Net && Net.active()) Net.sendEvent({ t: 'swing', fromRole: Net.role() }); }
+      else {
+        Rocks.hit(rk); kick = 0.09; axeS = 1;
+        if (W.fx && W.fx.hit) {
+          var rx = rk && rk.x !== undefined ? rk.x : p.x - Math.sin(p.yaw) * 1.4;
+          var rz = rk && rk.z !== undefined ? rk.z : p.z - Math.cos(p.yaw) * 1.4;
+          W.fx.hit({ x: rx, y: p.y - 0.3, z: rz }, 'stone');
+        }
+        if (window.Net && Net.active()) Net.sendEvent({ t: 'swing', fromRole: Net.role() });
+      }
       cd = 0.5;
     }
     else if (act === 'chop' && actDown && cd <= 0) {
@@ -557,6 +565,11 @@
       else {
         var leftT = Chunks.hit(tg, p.x, p.z);
         kick = 0.07; axeS = 1;
+        if (W.fx && W.fx.hit) {
+          var tx = tg.x !== undefined ? tg.x : p.x - Math.sin(p.yaw) * 1.5;
+          var tz = tg.z !== undefined ? tg.z : p.z - Math.cos(p.yaw) * 1.5;
+          W.fx.hit({ x: tx, y: p.y - 0.2, z: tz }, 'wood');
+        }
         if (window.Net && Net.active()) {
           Net.sendEvent({ t: 'swing', fromRole: Net.role() });
           if (tg.kind === 'tree') {
@@ -573,6 +586,10 @@
       hitCd = 0.55; kick = 0.1; axeS = 1;
       var kbZ = Zombies.kills();
       Zombies.hit(p.x, p.z, p.yaw, tool === 'axe' ? 34 : tool === 'pick' ? 28 : tool === 'hammer' ? 26 : 18);
+      if (W.fx && W.fx.hit) {
+        var hx = p.x - Math.sin(p.yaw) * 1.35, hz = p.z - Math.cos(p.yaw) * 1.35;
+        W.fx.hit({ x: hx, y: p.y - 0.35, z: hz }, (Zombies.kills() > kbZ) ? 'blood' : 'dust');
+      }
       if (window.Net && Net.active()) {
         Net.sendEvent({ t: 'swing', fromRole: Net.role() });
         var kdZ = Zombies.kills() - kbZ;
