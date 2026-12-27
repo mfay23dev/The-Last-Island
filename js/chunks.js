@@ -1,3 +1,4 @@
+```javascript
 // Pulau besar: bagian utara diperkecil, rumah -> kota 700 m, kota -> tepi tambang 500 m
 (function () {
   var W = window.World, R = 2000, ZN = 420, CS = 64, SEG = 24;
@@ -326,6 +327,142 @@
     mine.position.set(MX, height(MX, MINE_Z) - 0.3, MINE_Z);
   }
 
+
+  // ---------- Set Dressing ringan (InstancedMesh: peti, drum, batu, lentera) ----------
+  var propsG = null;
+  function buildSetDressing() {
+    if (propsG) return;
+    propsG = new THREE.Group();
+    var m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+        pos = new THREE.Vector3(), sc = new THREE.Vector3();
+
+    var crateGeo = new THREE.BoxGeometry(0.95, 0.85, 0.95);
+    var barrelGeo = new THREE.CylinderGeometry(0.38, 0.4, 1.05, 8);
+    var rockGeo = new THREE.DodecahedronGeometry(0.7, 0);
+    var postGeo = new THREE.CylinderGeometry(0.07, 0.09, 2.35, 6);
+    var bulbGeo = new THREE.BoxGeometry(0.26, 0.34, 0.26);
+
+    var crateMat = new THREE.MeshLambertMaterial({ color: 0x8f6239 });
+    var barrelMat = new THREE.MeshLambertMaterial({ color: 0x5c6368 });
+    var rockMat = new THREE.MeshLambertMaterial({ color: 0x777b76 });
+    var postMat = new THREE.MeshLambertMaterial({ color: 0x5a3e25 });
+    var bulbMat = new THREE.MeshBasicMaterial({ color: 0xffcf70 });
+
+    // Titik-titik aman di pinggir area (tidak menghalangi jalur jalan/pintu)
+    var crates = [
+      // Sekitar dermaga pantai
+      [AT.dock.x - 5.2, AT.dock.z + 2.2, 0.3, 1],
+      [AT.dock.x - 6.1, AT.dock.z + 2.9, -0.2, 0.9],
+      [AT.dock.x + 5.2, AT.dock.z + 1.8, 0.5, 1.05],
+      [AT.dock.x + 5.6, AT.dock.z + 2.9, 0.1, 0.85],
+      // Samping rumah awal
+      [AT.house.x - 10.5, AT.house.z + 5.5, 0.2, 1],
+      [AT.house.x - 11.4, AT.house.z + 4.5, -0.4, 0.88],
+      [AT.house.x + 10.2, AT.house.z + 6.2, 0.6, 1.05],
+      // Pinggir jalan kampung
+      [AT.village.x - 18, AT.village.z + 48, 0.3, 1.1],
+      [AT.village.x - 17, AT.village.z + 49, -0.2, 0.9],
+      [AT.village.x + 22, AT.village.z + 36, 0.7, 1.0],
+      [AT.village.x - 24, AT.village.z - 12, 0.4, 1.05],
+      // Area tambang
+      [MX - 8.5, MINE_Z + 11, 0.25, 1.1],
+      [MX + 8.8, MINE_Z + 12, -0.35, 1.0]
+    ];
+
+    var barrels = [
+      [AT.dock.x - 4.4, AT.dock.z + 3.4, 1],
+      [AT.dock.x - 5.3, AT.dock.z + 4.0, 0.92],
+      [AT.dock.x + 4.8, AT.dock.z + 3.2, 1.05],
+      [AT.house.x - 9.8, AT.house.z + 6.8, 1],
+      [AT.house.x + 11.1, AT.house.z + 5.2, 0.95],
+      [AT.village.x - 16.5, AT.village.z + 47.2, 1],
+      [AT.village.x + 23.2, AT.village.z + 35.1, 1.02],
+      [AT.village.x + 23.8, AT.village.z + 36.2, 0.94],
+      [MX - 9.6, MINE_Z + 12.2, 1.05],
+      [MX + 7.6, MINE_Z + 13.0, 1]
+    ];
+
+    var lanterns = [
+      [AT.dock.x - 2.6, AT.dock.z + 0.8],
+      [AT.dock.x + 2.6, AT.dock.z + 0.8],
+      [AT.house.x - 6.8, AT.house.z + 10.5],
+      [AT.house.x + 6.8, AT.house.z + 10.5],
+      [AT.village.x - 8, AT.village.z + 58],
+      [AT.village.x + 8, AT.village.z + 58]
+    ];
+
+    var rocks = [];
+    var hubs = [
+      [AT.dock.x, AT.dock.z + 4, 16, 14],
+      [AT.house.x, AT.house.z, 26, 14],
+      [AT.village.x, AT.village.z + 42, 42, 18],
+      [MX, MINE_Z + 18, 26, 12]
+    ];
+    for (var hi = 0; hi < hubs.length; hi++) {
+      var hb = hubs[hi];
+      for (var ri = 0; ri < hb[3]; ri++) {
+        var ang = hh(hi, ri, 91) * 6.283;
+        var dist = hb[2] * (0.48 + hh(hi, ri, 92) * 0.65);
+        var rx = hb[0] + Math.cos(ang) * dist;
+        var rz = hb[1] + Math.sin(ang) * dist;
+        var rh = height(rx, rz);
+        if (rh < 0.25) continue;
+        rocks.push([rx, rz, 0.45 + hh(hi, ri, 93) * 0.85, hh(hi, ri, 94) * 6.283]);
+      }
+    }
+
+    var crateIM = new THREE.InstancedMesh(crateGeo, crateMat, crates.length);
+    for (var i = 0; i < crates.length; i++) {
+      var c = crates[i], cs = c[3], ch = height(c[0], c[1]);
+      pos.set(c[0], ch + 0.425 * cs, c[1]);
+      sc.set(cs, cs, cs);
+      q.setFromEuler(e.set(0, c[2], 0));
+      m.compose(pos, q, sc);
+      crateIM.setMatrixAt(i, m);
+    }
+
+    var barrelIM = new THREE.InstancedMesh(barrelGeo, barrelMat, barrels.length);
+    for (var bi = 0; bi < barrels.length; bi++) {
+      var b = barrels[bi], bs = b[2], bh = height(b[0], b[1]);
+      pos.set(b[0], bh + 0.525 * bs, b[1]);
+      sc.set(bs, bs, bs);
+      q.setFromEuler(e.set(0, bi * 1.1, 0));
+      m.compose(pos, q, sc);
+      barrelIM.setMatrixAt(bi, m);
+    }
+
+    var rockIM = new THREE.InstancedMesh(rockGeo, rockMat, Math.max(1, rocks.length));
+    for (var rk = 0; rk < rocks.length; rk++) {
+      var r = rocks[rk], rs = r[2], rh2 = height(r[0], r[1]);
+      pos.set(r[0], rh2 + rs * 0.16 - 0.12, r[1]);
+      sc.set(rs * 1.15, rs * 0.62, rs * 1.0);
+      q.setFromEuler(e.set(0.15, r[3], 0.1));
+      m.compose(pos, q, sc);
+      rockIM.setMatrixAt(rk, m);
+    }
+    rockIM.count = rocks.length;
+
+    var postIM = new THREE.InstancedMesh(postGeo, postMat, lanterns.length);
+    var bulbIM = new THREE.InstancedMesh(bulbGeo, bulbMat, lanterns.length);
+    for (var li = 0; li < lanterns.length; li++) {
+      var lp = lanterns[li], lh = height(lp[0], lp[1]);
+      pos.set(lp[0], lh + 1.15, lp[1]);
+      sc.set(1, 1, 1);
+      q.setFromEuler(e.set(0, 0, 0));
+      m.compose(pos, q, sc);
+      postIM.setMatrixAt(li, m);
+      pos.set(lp[0], lh + 2.38, lp[1]);
+      m.compose(pos, q, sc);
+      bulbIM.setMatrixAt(li, m);
+    }
+
+    crateIM.castShadow = crateIM.receiveShadow = ULT();
+    barrelIM.castShadow = barrelIM.receiveShadow = ULT();
+    rockIM.receiveShadow = ULT();
+    postIM.castShadow = postIM.receiveShadow = ULT();
+    propsG.add(crateIM, barrelIM, rockIM, postIM, bulbIM);
+  }
+
   function enable(px, pz) {
     var baseCfg = CFG[Settings.data.quality];
     var mp = !!(window.Net && Net.active());
@@ -342,9 +479,10 @@
     leaves = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0x2f6b2a }), cap);
     trunks.frustumCulled = leaves.frustumCulled = false;
     buildMine();
+    buildSetDressing();
     trunks.castShadow = leaves.castShadow = trunks.receiveShadow = leaves.receiveShadow = ULT();
     mine.traverse(shade);
-    W.scene.add(trunks, leaves, dgroup, mine);
+    W.scene.add(trunks, leaves, dgroup, mine, propsG);
     if (window.Places) { Places.add(W.scene); Places.shadows(ULT()); }
     updateTiles(px, pz, true);
     updateTrees(px, pz, true);
@@ -356,6 +494,7 @@
     for (var key in tiles) { W.scene.remove(tiles[key].m); tiles[key].m.geometry.dispose(); }
     tiles = {}; treeGrid = {}; tjob = null;
     W.scene.remove(trunks, leaves, dgroup, mine);
+    if (propsG) W.scene.remove(propsG);
     if (window.Places) Places.remove(W.scene); trunks.geometry.dispose(); leaves.geometry.dispose();
     W.height = smallH; W.collide = smallC;
     W.setFar(0); W.setMenuVisible(true);
