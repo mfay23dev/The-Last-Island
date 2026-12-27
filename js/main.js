@@ -1,3 +1,4 @@
+```javascript
 // Scene latar menu & engine grafis utama:
 // Subdivision Surface, PBR Materials (tekstur prosedural asli), Texture Splatting,
 // Crepuscular Rays / Volumetric Light, Planar Reflection Air, Soft Shadows, Particle System (FX)
@@ -5,8 +6,8 @@
   var Q = {
     rendah: { seg: 64,  trees: 250,  pr: 1,    far: 260, wSeg: 48,  shadow: false, shSize: 0,    pbr: false, refl: 0,   reflEvery: 0, treeSeg: 6  },
     sedang: { seg: 110, trees: 700,  pr: 1.5,  far: 360, wSeg: 64,  shadow: false, shSize: 0,    pbr: true,  refl: 0,   reflEvery: 0, treeSeg: 8  },
-    tinggi: { seg: 150, trees: 1500, pr: 1.85, far: 480, wSeg: 80,  shadow: true,  shSize: 1024, pbr: true,  refl: 256, reflEvery: 2, treeSeg: 10 },
-    ultra:  { seg: 180, trees: 1600, pr: 1.75, far: 540, wSeg: 96,  shadow: true,  shSize: 2048, pbr: true,  refl: 512, reflEvery: 1, treeSeg: 12 }
+    tinggi: { seg: 130, trees: 1200, pr: 1.5,  far: 440, wSeg: 52,  shadow: true,  shSize: 1024, pbr: true,  refl: 256, reflEvery: 3, treeSeg: 9  },
+    ultra:  { seg: 144, trees: 1300, pr: 1.5,  far: 500, wSeg: 56,  shadow: true,  shSize: 1024, pbr: true,  refl: 256, reflEvery: 2, treeSeg: 10 }
   };
   var M = {
     siang:   { sky: 0x8ed6ff, fog: 0xbfe6ff, sun: 0xfff2d0, sunI: 1.0,  amb: 0xcfe8ff, ambI: 0.65, water: 0x2aa6c9, deep: 0x0e4d6e, ray: 0xffe9b5, rayOp: 0.14 },
@@ -31,14 +32,14 @@
   scene.add(sun, amb, sun.target, cineLight);
 
   // Soft Shadows setup
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   (function () {
     var c = sun.shadow.camera;
     c.left = -85; c.right = 85; c.top = 85; c.bottom = -85; c.near = 1; c.far = 520;
   })();
   sun.shadow.bias = -0.00045;
   sun.shadow.normalBias = 0.28;
-  sun.shadow.radius = 4.2;
+  sun.shadow.radius = 3.8;
 
   var SUN_DIR = new THREE.Vector3(-80, 60, 40).normalize();
   var terrain, leaves, trunks, menuProps, water, waterBase, waterStep = 500 / 64, waterPbrMat = null, waterReflMat = null;
@@ -75,7 +76,7 @@
 
   var PBR_TEX = (function () {
     // 1. Serat kayu papan (untuk dermaga, perahu, peti, batang pohon)
-    var woodMap = makeCanvasTex(256, function (ctx, s) {
+    var woodMap = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(101);
       ctx.fillStyle = '#ececec';
       ctx.fillRect(0, 0, s, s);
@@ -94,7 +95,7 @@
       }
     }, 1);
 
-    var woodBump = makeCanvasTex(256, function (ctx, s) {
+    var woodBump = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(102);
       ctx.fillStyle = '#808080';
       ctx.fillRect(0, 0, s, s);
@@ -110,7 +111,7 @@
     }, 1);
 
     // 2. Batu / beton / dinding
-    var stoneMap = makeCanvasTex(256, function (ctx, s) {
+    var stoneMap = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(201);
       ctx.fillStyle = '#eaeaea';
       ctx.fillRect(0, 0, s, s);
@@ -133,7 +134,7 @@
       }
     }, 1);
 
-    var stoneBump = makeCanvasTex(256, function (ctx, s) {
+    var stoneBump = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(202);
       ctx.fillStyle = '#808080';
       ctx.fillRect(0, 0, s, s);
@@ -145,7 +146,7 @@
     }, 1);
 
     // 3. Logam gores / karat tipis (senjata, drum, tiang besi)
-    var metalMap = makeCanvasTex(256, function (ctx, s) {
+    var metalMap = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(301);
       ctx.fillStyle = '#e8eaed';
       ctx.fillRect(0, 0, s, s);
@@ -163,7 +164,7 @@
     }, 1);
 
     // 4. Micro-grain tanah/pasir/rumput untuk terrain splatting
-    var groundBump = makeCanvasTex(256, function (ctx, s) {
+    var groundBump = makeCanvasTex(128, function (ctx, s) {
       var r = seeded(401);
       ctx.fillStyle = '#808080';
       ctx.fillRect(0, 0, s, s);
@@ -619,7 +620,9 @@
   function upgradeSceneMaterials() {
     if (!Q[Settings.data.quality].pbr) return;
     scene.traverse(function (o) {
-      if (!o || !o.isMesh || (o.userData && (o.userData._isWater || o.userData._isFX))) return;
+      if (!o || !o.isMesh || (o.userData && (o.userData._pbrChecked || o.userData._isWater || o.userData._isFX))) return;
+      o.userData = o.userData || {};
+      o.userData._pbrChecked = true;
       var m = o.material;
       if (!m) return;
       if (Array.isArray(m)) {
@@ -1057,7 +1060,7 @@
     cineLight: cineLight
   };
 
-  var t0 = performance.now(), last = t0, frameN = 0;
+  var t0 = performance.now(), last = t0, frameN = 0, emaDt = 0.016, drsT = 0;
   (function loop(now) {
     var raw = (now - last) / 1000, t = (now - t0) / 1000, dt = Math.min(raw, 0.1);
     last = now;
@@ -1070,12 +1073,22 @@
     }
 
     FX.update(dt);
+    // Adaptive DRS: jaga FPS tetap mulus tanpa mematikan efek grafis apapun
+    emaDt = emaDt * 0.92 + Math.min(raw, 0.08) * 0.08;
+    drsT += dt;
+    if (!menuMode && drsT > 1.2) {
+      drsT = 0;
+      var nextPr = prCur;
+      if (emaDt > 0.032 && prCur > 1.05) nextPr = Math.max(1.05, prCur - 0.15);
+      else if (emaDt < 0.020 && prCur < prMax) nextPr = Math.min(prMax, prCur + 0.1);
+      if (Math.abs(nextPr - prCur) > 0.04) { prCur = nextPr; renderer.setPixelRatio(prCur); }
+    }
 
     var q = Q[Settings.data.quality];
     // Upgrade berkala tiap 2 detik agar chunk/NPC/prop baru ikut dapat PBR bertekstur + splatting
     if (!menuMode && q.pbr) {
       pbrScanT += dt;
-      if (pbrScanT > 2.0) { pbrScanT = 0; upgradeSceneMaterials(); }
+      if (pbrScanT > 3.0) { pbrScanT = 0; upgradeSceneMaterials(); }
     }
 
     var p = water.geometry.attributes.position;
@@ -1084,7 +1097,7 @@
     var wx = water.position.x, wz = water.position.z;
     for (var i = 0; i < p.count; i++) p.setY(i, waveY(waterBase[i * 3] + wx, waterBase[i * 3 + 2] + wz, t));
     p.needsUpdate = true;
-    if ((frameN & 1) === 0) water.geometry.computeVertexNormals();
+    if (frameN % 3 === 0) water.geometry.computeVertexNormals();
 
     if (waterReflMat && q.refl > 0) {
       waterReflMat.uniforms.uTime.value = t;
