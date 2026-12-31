@@ -328,7 +328,14 @@
 
 
   // ---------- Set Dressing ringan (InstancedMesh: peti, drum, batu, lentera) ----------
-  var propsG = null;
+  var propsG = null, propBoxes = [];
+  function addPropBox(x0, y0, z0, x1, y1, z1) {
+    if (window.Places && Places.addBox) propBoxes.push(Places.addBox(x0, y0, z0, x1, y1, z1));
+  }
+  function clearPropBoxes() {
+    if (window.Places && Places.removeBox) propBoxes.forEach(function (b) { Places.removeBox(b); });
+    propBoxes = [];
+  }
   function buildSetDressing() {
     if (propsG) return;
     propsG = new THREE.Group();
@@ -418,6 +425,8 @@
       q.setFromEuler(e.set(0, c[2], 0));
       m.compose(pos, q, sc);
       crateIM.setMatrixAt(i, m);
+      var hr = 0.48 * cs;
+      addPropBox(c[0] - hr, ch, c[1] - hr, c[0] + hr, ch + 0.85 * cs, c[1] + hr);
     }
 
     var barrelIM = new THREE.InstancedMesh(barrelGeo, barrelMat, barrels.length);
@@ -428,6 +437,8 @@
       q.setFromEuler(e.set(0, bi * 1.1, 0));
       m.compose(pos, q, sc);
       barrelIM.setMatrixAt(bi, m);
+      var br = 0.40 * bs;
+      addPropBox(b[0] - br, bh, b[1] - br, b[0] + br, bh + 1.05 * bs, b[1] + br);
     }
 
     var rockIM = new THREE.InstancedMesh(rockGeo, rockMat, Math.max(1, rocks.length));
@@ -438,6 +449,8 @@
       q.setFromEuler(e.set(0.15, r[3], 0.1));
       m.compose(pos, q, sc);
       rockIM.setMatrixAt(rk, m);
+      var rr = 0.56 * rs;
+      addPropBox(r[0] - rr, rh2 - 0.1, r[1] - rr, r[0] + rr, rh2 + 0.55 * rs, r[1] + rr);
     }
     rockIM.count = rocks.length;
 
@@ -453,6 +466,7 @@
       pos.set(lp[0], lh + 2.38, lp[1]);
       m.compose(pos, q, sc);
       bulbIM.setMatrixAt(li, m);
+      addPropBox(lp[0] - 0.14, lh, lp[1] - 0.14, lp[0] + 0.14, lh + 2.4, lp[1] + 0.14);
     }
 
     crateIM.castShadow = crateIM.receiveShadow = ULT();
@@ -493,7 +507,7 @@
     for (var key in tiles) { W.scene.remove(tiles[key].m); tiles[key].m.geometry.dispose(); }
     tiles = {}; treeGrid = {}; tjob = null;
     W.scene.remove(trunks, leaves, dgroup, mine);
-    if (propsG) W.scene.remove(propsG);
+    if (propsG) { W.scene.remove(propsG); clearPropBoxes(); propsG = null; }
     if (window.Places) Places.remove(W.scene); trunks.geometry.dispose(); leaves.geometry.dispose();
     W.height = smallH; W.collide = smallC;
     W.setFar(0); W.setMenuVisible(true);
