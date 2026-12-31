@@ -126,18 +126,49 @@
   var Wd, Rf, Ct, Fl, Bt, In, boat = null, pads = [], wheel = null, gond = [], rooms = [], batteryPos = null, forgeData = null, chestLid = null, gravePos = null;
 
   // ---------- Komponen ----------
-  function wall(x0, z0, x1, z1, yb, yt, col, door) {
+  function wall(x0, z0, x1, z1, yb, yt, col, door, win) {
     var t = 0.15, a, b, m;
     if (z0 === z1) {
       a = Math.min(x0, x1); b = Math.max(x0, x1); m = (a + b) / 2;
-      if (!door) { Wd.box(a, yb, z0 - t, b, yt, z0 + t, col, 1); return; }
-      Wd.box(a, yb, z0 - t, m - 0.75, yt, z0 + t, col, 1); Wd.box(m + 0.75, yb, z0 - t, b, yt, z0 + t, col, 1);
-      Wd.box(m - 0.75, yb + 2.3, z0 - t, m + 0.75, yt, z0 + t, col, 1);
+      if (door) {
+        Wd.box(a, yb, z0 - t, m - 0.75, yt, z0 + t, col, 1); Wd.box(m + 0.75, yb, z0 - t, b, yt, z0 + t, col, 1);
+        Wd.box(m - 0.75, yb + 2.3, z0 - t, m + 0.75, yt, z0 + t, col, 1);
+        return;
+      }
+      if (win && (b - a) >= 4.2) {
+        var hw = 0.95, wb = yb + 1.0, wt = Math.min(yt - 0.35, yb + 2.25);
+        Wd.box(a, yb, z0 - t, m - hw, yt, z0 + t, col, 1);
+        Wd.box(m + hw, yb, z0 - t, b, yt, z0 + t, col, 1);
+        Wd.box(m - hw, yb, z0 - t, m + hw, wb, z0 + t, col, 1);
+        Wd.box(m - hw, wt, z0 - t, m + hw, yt, z0 + t, col, 1);
+        // Kusen jendela & ambang kayu (padat)
+        Wd.box(m - hw - 0.08, wb - 0.08, z0 - t - 0.08, m + hw + 0.08, wb + 0.04, z0 + t + 0.08, 0x5c4632, 1);
+        Wd.box(m - hw - 0.05, wt - 0.04, z0 - t - 0.05, m + hw + 0.05, wt + 0.05, z0 + t + 0.05, 0x5c4632, 1);
+        Wd.box(m - 0.04, wb, z0 - 0.04, m + 0.04, wt, z0 + 0.04, 0x4f3b28, 0);
+        Wd.box(m - hw, (wb + wt) / 2 - 0.03, z0 - 0.04, m + hw, (wb + wt) / 2 + 0.03, z0 + 0.04, 0x4f3b28, 0);
+        return;
+      }
+      Wd.box(a, yb, z0 - t, b, yt, z0 + t, col, 1);
     } else {
       a = Math.min(z0, z1); b = Math.max(z0, z1); m = (a + b) / 2;
-      if (!door) { Wd.box(x0 - t, yb, a, x0 + t, yt, b, col, 1); return; }
-      Wd.box(x0 - t, yb, a, x0 + t, yt, m - 0.75, col, 1); Wd.box(x0 - t, yb, m + 0.75, x0 + t, yt, b, col, 1);
-      Wd.box(x0 - t, yb + 2.3, m - 0.75, x0 + t, yt, m + 0.75, col, 1);
+      if (door) {
+        Wd.box(x0 - t, yb, a, x0 + t, yt, m - 0.75, col, 1); Wd.box(x0 - t, yb, m + 0.75, x0 + t, yt, b, col, 1);
+        Wd.box(x0 - t, yb + 2.3, m - 0.75, x0 + t, yt, m + 0.75, col, 1);
+        return;
+      }
+      if (win && (b - a) >= 4.2) {
+        var hw2 = 0.95, wb2 = yb + 1.0, wt2 = Math.min(yt - 0.35, yb + 2.25);
+        Wd.box(x0 - t, yb, a, x0 + t, yt, m - hw2, col, 1);
+        Wd.box(x0 - t, yb, m + hw2, x0 + t, yt, b, col, 1);
+        Wd.box(x0 - t, yb, m - hw2, x0 + t, wb2, m + hw2, col, 1);
+        Wd.box(x0 - t, wt2, m - hw2, x0 + t, yt, m + hw2, col, 1);
+        Wd.box(x0 - t - 0.08, wb2 - 0.08, m - hw2 - 0.08, x0 + t + 0.08, wb2 + 0.04, m + hw2 + 0.08, 0x5c4632, 1);
+        Wd.box(x0 - t - 0.05, wt2 - 0.04, m - hw2 - 0.05, x0 + t + 0.05, wt2 + 0.05, m + hw2 + 0.05, 0x5c4632, 1);
+        Wd.box(x0 - 0.04, wb2, m - 0.04, x0 + 0.04, wt2, m + 0.04, 0x4f3b28, 0);
+        Wd.box(x0 - 0.04, (wb2 + wt2) / 2 - 0.03, m - hw2, x0 + 0.04, (wb2 + wt2) / 2 + 0.03, m + hw2, 0x4f3b28, 0);
+        return;
+      }
+      Wd.box(x0 - t, yb, a, x0 + t, yt, b, col, 1);
     }
   }
 
@@ -221,8 +252,9 @@
     var cx = o.cx, cz = o.cz, w = o.w, d = o.d, h = o.h, lift = o.lift, g = H(cx, cz), yF = g + lift, yT = yF + h,
         x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, wc = o.wall, side = o.door, rnd = o.rnd, i;
     Wd.box(x0 - 0.05, yF - 0.15, z0 - 0.05, x1 + 0.05, yF, z1 + 0.05, 0xb9ab92, 2, false);
-    wall(x0, z0, x1, z0, yF - 0.05, yT, wc, side === 'n'); wall(x0, z1, x1, z1, yF - 0.05, yT, wc, side === 's');
-    wall(x0, z0, x0, z1, yF - 0.05, yT, wc, side === 'w'); wall(x1, z0, x1, z1, yF - 0.05, yT, wc, side === 'e');
+    var hw = !!o.windows;
+    wall(x0, z0, x1, z0, yF - 0.05, yT, wc, side === 'n', hw && side !== 'n'); wall(x0, z1, x1, z1, yF - 0.05, yT, wc, side === 's', hw && side !== 's');
+    wall(x0, z0, x0, z1, yF - 0.05, yT, wc, side === 'w', hw && side !== 'w'); wall(x1, z0, x1, z1, yF - 0.05, yT, wc, side === 'e', hw && side !== 'e');
     var alongX = w >= d, rise = Math.min(w, d) * 0.42;
     gable(cx, cz, w, d, yT, rise, 0.6, alongX, o.holes, rnd, wc);
     if (lift > 0.4) {
@@ -279,7 +311,7 @@
   // ---------- Rumah kakek + dermaga & perahu ----------
   function grandpa() {
     var a = A.house, rnd = rngf(5);
-    var r = cabin({ cx: a.x, cz: a.z, w: 12, d: 9, h: 3.0, lift: 0.35, door: 's', wall: 0xd8d0be, holes: 0.3, rnd: rnd, furn: false });
+    var r = cabin({ cx: a.x, cz: a.z, w: 12, d: 9, h: 3.0, lift: 0.35, door: 's', wall: 0xd8d0be, holes: 0.3, rnd: rnd, furn: false, windows: true });
     var yF = r.yF, x = a.x, z = a.z;
     Wd.box(x - 5.5, yF, z - 4.0, x - 4.3, yF + 0.5, z - 1.8, 0x9b5a4a, 1, false);
     Wd.box(x - 1.0, yF, z - 0.6, x + 1.0, yF + 0.8, z + 0.6, 0x6b4a2b, 1, false);
@@ -289,6 +321,73 @@
     Wd.box(x - 5.9, yF, z + 0.5, x - 5.6, yF + 2.2, z + 3.5, 0x6b4a2b, 1, false);
     Fl.box(x - 3.0, yF + 0.01, z + 1.0, x - 0.5, yF + 0.04, z + 3.0, 0x7a3b2e, 0);
     Wd.box(x + 2.5, yF, z + 2.5, x + 3.2, yF + 0.45, z + 3.2, 0x4a5a66, 1, false);
+    // --- Set Dressing Rumah Terbengkalai + Natural Window Light ---
+    // Bantal kusut di atas kasur (menapak di yF + 0.5)
+    Wd.box(x - 5.38, yF + 0.5, z - 3.92, x - 4.42, yF + 0.68, z - 3.35, 0xc7bfb0, 0, false);
+    // Selimut tipis kusut di kasur
+    Fl.box(x - 5.45, yF + 0.5, z - 3.1, x - 4.35, yF + 0.58, z - 1.85, 0x6b4740, 0);
+    // Barang di atas meja tengah (menapak pas di yF + 0.8)
+    Wd.box(x - 0.62, yF + 0.8, z - 0.25, x - 0.22, yF + 0.86, z + 0.12, 0x6e4f38, 0, false); // buku tua
+    Wd.box(x + 0.18, yF + 0.8, z - 0.22, x + 0.34, yF + 0.98, z - 0.06, 0xc9c4b8, 0, false); // cangkir
+    Wd.box(x + 0.45, yF + 0.8, z - 0.32, x + 0.63, yF + 1.06, z - 0.14, 0xd4cbb8, 0, false); // toples 1
+    Fl.box(x + 0.44, yF + 1.06, z - 0.33, x + 0.64, yF + 1.11, z - 0.13, 0x8d352a, 0);       // tutup merah 1
+    Wd.box(x + 0.68, yF + 0.8, z - 0.05, x + 0.84, yF + 0.98, z + 0.11, 0xb8c0b4, 0, false); // toples 2
+    Fl.box(x + 0.67, yF + 0.98, z - 0.06, x + 0.85, yF + 1.03, z + 0.12, 0x8d352a, 0);       // tutup merah 2
+    // Jam dinding & lukisan tua miring di dinding belakang
+    var wallPic = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.82, 0.06), new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.85 }));
+    wallPic.position.set(x - 2.6, yF + 1.95, z - 4.3);
+    wallPic.rotation.z = -0.14;
+    var picInner = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.07), new THREE.MeshStandardMaterial({ color: 0x6f7f78, roughness: 0.7 }));
+    picInner.position.set(x - 2.6, yF + 1.95, z - 4.29);
+    picInner.rotation.z = -0.14;
+    var clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0xd8d0be, roughness: 0.75 }));
+    clockFace.rotation.x = Math.PI / 2;
+    clockFace.position.set(x + 2.4, yF + 2.15, z - 4.3);
+    // Lampu gantung tua di tengah plafon
+    var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), new THREE.MeshStandardMaterial({ color: 0x2b2926, roughness: 0.9 }));
+    cord.position.set(x, yF + 2.58, z);
+    var shadeL = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0x5e4a38, roughness: 0.7, side: THREE.DoubleSide }));
+    shadeL.position.set(x, yF + 2.16, z);
+    var bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe09c }));
+    bulbL.position.set(x, yF + 2.08, z);
+    // Tirai kain lapuk di sisi jendela barat & timur
+    Fl.box(x - 5.83, yF + 0.92, z - 1.25, x - 5.75, yF + 2.25, z - 0.88, 0x7e6d5a, 0);
+    Fl.box(x + 5.75, yF + 0.92, z + 0.88, x + 5.83, yF + 2.25, z + 1.25, 0x7e6d5a, 0);
+    // Papan kayu miring ala rumah terbengkalai di jendela belakang & barat
+    var boardMat = new THREE.MeshStandardMaterial({ color: 0x6b533b, roughness: 0.92 });
+    var b1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.16, 0.06), boardMat);
+    b1.position.set(x, yF + 1.85, z - 4.35); b1.rotation.z = 0.16;
+    var b2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 2.05), boardMat);
+    b2.position.set(x - 5.85, yF + 1.48, z); b2.rotation.x = -0.18;
+    // Cahaya matahari masuk miring dari jendela barat & timur (Volumetric Window Light - transparan non-padat)
+    var beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffebb8, transparent: true, opacity: 0.14,
+      depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+    beamMat.userData._pbrUpgraded = true;
+    var beamW = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.9), beamMat);
+    beamW.position.set(x - 4.1, yF + 1.25, z);
+    beamW.rotation.set(-0.22, 0.25, -0.58);
+    beamW.userData._isFX = true;
+    var beamW2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7), beamMat);
+    beamW2.position.set(x - 3.6, yF + 0.85, z + 0.15);
+    beamW2.rotation.set(0.32, 0.18, -0.68);
+    beamW2.userData._isFX = true;
+    var patchMat = new THREE.MeshBasicMaterial({
+      color: 0xffe49e, transparent: true, opacity: 0.22,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    patchMat.userData._pbrUpgraded = true;
+    var sunPatch = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.75), patchMat);
+    sunPatch.rotation.x = -Math.PI / 2;
+    sunPatch.position.set(x - 3.4, yF + 0.025, z);
+    sunPatch.userData._isFX = true;
+    var sunPatchBack = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.45), patchMat);
+    sunPatchBack.rotation.x = -Math.PI / 2;
+    sunPatchBack.position.set(x, yF + 0.025, z - 2.65);
+    sunPatchBack.userData._isFX = true;
+    // Tambah semua mesh dekorasi interior ke group
+    group.add(wallPic, picInner, clockFace, cord, shadeL, bulbL, b1, b2, beamW, beamW2, sunPatch, sunPatchBack);
     planks(x - 8, z + 6, 7, rnd); barrel(x + 8, z + 4.5); barrel(x + 8.9, z + 5.5);
     // perahu terbalik di pasir
     var bx = x + 11, bz = z + 11, gh = H(bx, bz);
