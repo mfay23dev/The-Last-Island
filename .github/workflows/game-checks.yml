@@ -1,0 +1,52 @@
+name: Game checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  game-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check JavaScript syntax
+        run: find js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Check local script references
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          class ScriptSourceParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.sources = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      src = dict(attrs).get("src")
+                      if src:
+                          self.sources.append(src)
+
+          parser = ScriptSourceParser()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          missing = [
+              src for src in parser.sources
+              if not urlsplit(src).scheme and not Path(src.removeprefix("./")).is_file()
+          ]
+
+          if missing:
+              raise SystemExit("Missing local script files: " + ", ".join(missing))
+          PY
